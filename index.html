@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,27 +6,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#087443">
 <title>Bangladesh Store KSA</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#f4f7f5;color:#222}
 header{background:#087443;color:white;text-align:center;padding:22px 12px}
 main{max-width:600px;margin:auto;padding:16px}
 .card{background:white;padding:18px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #0001}
-input{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:7px}
+input,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:7px;font-size:15px}
+textarea{min-height:75px;resize:vertical}
 button{border:0;background:#087443;color:white;padding:11px 14px;border-radius:7px;cursor:pointer}
+button:disabled{opacity:.5}
 .full{width:100%;margin-top:8px}
 .product{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eee;padding:14px 0}
 .price{color:#087443;font-weight:bold}
-.cart-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #eee}
+.cart-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #eee;gap:8px}
 .total{font-size:20px;font-weight:bold;color:#087443;margin-top:16px}
-#account{background:#eef7f0;padding:12px;border-radius:8px}
+#account{background:#eef7f0;padding:12px;border-radius:8px;line-height:1.8;white-space:pre-line}
+.message{margin-top:10px;line-height:1.5}
 </style>
 </head>
+
 <body>
+
 <header>
 <h2>🇧🇩 Bangladesh Store KSA</h2>
 <p>Your Bangladeshi Grocery Shop in Saudi Arabia</p>
 </header>
+
 <main>
 
 <section class="card">
@@ -39,7 +47,7 @@ button{border:0;background:#087443;color:white;padding:11px 14px;border-radius:7
 <input id="regAddress" placeholder="Delivery Address">
 <input id="regEmail" type="email" placeholder="Email Address">
 <input id="regPassword" type="password" placeholder="Password (minimum 6 characters)">
-<button class="full" onclick="register()">Register</button>
+<button class="full" id="registerButton" onclick="register()">Register</button>
 
 <hr>
 <h4>Already have an account? Login</h4>
@@ -47,8 +55,9 @@ button{border:0;background:#087443;color:white;padding:11px 14px;border-radius:7
 <input id="loginPassword" type="password" placeholder="Password">
 <button class="full" onclick="login()">Login</button>
 </div>
+
 <button class="full" id="logoutButton" style="display:none" onclick="logout()">Logout</button>
-<p id="authMessage"></p>
+<p id="authMessage" class="message"></p>
 </section>
 
 <section class="card">
@@ -60,22 +69,39 @@ button{border:0;background:#087443;color:white;padding:11px 14px;border-radius:7
 <h3>🛒 My Shopping Cart</h3>
 <div id="cart">Your cart is empty.</div>
 <div class="total" id="total">Total: 0.00 SAR</div>
-<p id="cartMessage"></p>
+
+<h4>Order Note (Optional)</h4>
+<textarea id="customerNote" placeholder="Write any special instructions..."></textarea>
+
+<button class="full" id="orderButton" onclick="placeOrder()">Place Order</button>
+<p id="cartMessage" class="message"></p>
 </section>
 
 </main>
-<footer style="text-align:center;padding:20px;color:#777">© 2026 Bangladesh Store KSA</footer>
+
+<footer style="text-align:center;padding:20px;color:#777">
+© 2026 Bangladesh Store KSA
+</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 const SUPABASE_URL='https://dbinmtkpdzumiowpfldq.supabase.co';
 const SUPABASE_KEY='sb_publishable_tu4B_lQGSbPpNKjhkxASlg_n6ZEP1zI';
+
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let products=[];
 let cart=[];
+let currentUser=null;
 
-function money(v){return Number(v).toFixed(2)+' SAR'}
+function money(v){
+ return Number(v).toFixed(2)+' SAR';
+}
+
+function message(id,text){
+ document.getElementById(id).textContent=text;
+}
 
 async function register(){
  const name=document.getElementById('regName').value.trim();
@@ -83,25 +109,29 @@ async function register(){
  const address=document.getElementById('regAddress').value.trim();
  const email=document.getElementById('regEmail').value.trim();
  const password=document.getElementById('regPassword').value;
- const msg=document.getElementById('authMessage');
 
  if(!name||!phone||!address||!email||password.length<6){
-  msg.textContent='Please fill all fields. Password must have at least 6 characters.';
+  message('authMessage','Please fill all fields. Password must have at least 6 characters.');
   return;
  }
 
- msg.textContent='Creating account...';
+ message('authMessage','Creating account...');
 
  const {data,error}=await db.auth.signUp({
   email,password,
   options:{data:{full_name:name,phone,address}}
  });
 
- if(error){msg.textContent=error.message;return;}
+ if(error){
+  message('authMessage',error.message);
+  return;
+ }
 
- msg.textContent=data.session
-  ? 'Registration successful! You are logged in.'
-  : 'Registration submitted. Check your email to confirm your account.';
+ if(data.session){
+  message('authMessage','Registration successful! You are logged in.');
+ }else{
+  message('authMessage','Registration submitted. Please check your email.');
+ }
 
  await updateAccount();
 }
@@ -109,72 +139,110 @@ async function register(){
 async function login(){
  const email=document.getElementById('loginEmail').value.trim();
  const password=document.getElementById('loginPassword').value;
- const msg=document.getElementById('authMessage');
 
- const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){msg.textContent=error.message;return;}
+ if(!email||!password){
+  message('authMessage','Enter your email and password.');
+  return;
+ }
 
- msg.textContent='Login successful!';
+ message('authMessage','Logging in...');
+
+ const {error}=await db.auth.signInWithPassword({email,password});
+
+ if(error){
+  message('authMessage',error.message);
+  return;
+ }
+
+ message('authMessage','Login successful!');
  await updateAccount();
 }
 
 async function logout(){
- await db.auth.signOut();
- document.getElementById('authMessage').textContent='Logged out.';
+ const {error}=await db.auth.signOut();
+
+ if(error){
+  message('authMessage',error.message);
+  return;
+ }
+
+ cart=[];
+ showCart();
+ message('authMessage','Logged out.');
  await updateAccount();
 }
 
-
 async function updateAccount(){
- const {data,error}=await db.auth.getUser();
- const user=data?.user;
  const account=document.getElementById('account');
 
- document.getElementById('authForms').style.display=user?'none':'block';
- document.getElementById('logoutButton').style.display=user?'block':'none';
+ try{
+  const {data,error}=await db.auth.getUser();
 
- if(!user){
-  account.textContent='You are not logged in.';
-  return;
+  if(error)throw error;
+
+  currentUser=data.user;
+
+  document.getElementById('authForms').style.display=currentUser?'none':'block';
+  document.getElementById('logoutButton').style.display=currentUser?'block':'none';
+
+  if(!currentUser){
+   account.textContent='You are not logged in.';
+   return;
+  }
+
+  account.textContent='Loading profile...';
+
+  const {data:profile,error:profileError}=await db
+   .from('profiles')
+   .select('full_name,phone,address')
+   .eq('id',currentUser.id)
+   .single();
+
+  if(profileError)throw profileError;
+
+  account.textContent=
+   'Email: '+currentUser.email+
+   '\nName: '+(profile.full_name||'Not available')+
+   '\nPhone: '+(profile.phone||'Not available')+
+   '\nAddress: '+(profile.address||'Not available');
+
+ }catch(error){
+  account.textContent='Account information error: '+error.message;
  }
-
- const {data:profile,error:profileError}=await db
-  .from('profiles')
-  .select('full_name,phone,address')
-  .eq('id',user.id)
-  .single();
-
- if(profileError){
-  account.textContent='Email: '+user.email+
-   '\nProfile details could not be loaded.';
-  return;
- }
-
- account.textContent=
-  'Email: '+user.email+
-  '\nName: '+(profile.full_name||'Not available')+
-  '\nPhone: '+(profile.phone||'Not available')+
-  '\nAddress: '+(profile.address||'Not available');
 }
 
 async function loadProducts(){
  const area=document.getElementById('products');
+
  const {data,error}=await db.from('products')
   .select('id,name,category,unit,price_sar')
-  .eq('is_available',true).order('name');
+  .eq('is_available',true)
+  .order('name');
 
- if(error){area.textContent='Products could not be loaded.';return;}
+ if(error){
+  area.textContent='Products could not be loaded: '+error.message;
+  return;
+ }
+
  products=data||[];
  area.replaceChildren();
+
+ if(!products.length){
+  area.textContent='No products available.';
+  return;
+ }
 
  products.forEach(p=>{
   const row=document.createElement('div');
   row.className='product';
+
   const info=document.createElement('div');
   const name=document.createElement('strong');
   name.textContent=p.name;
+
   const detail=document.createElement('div');
   detail.textContent=(p.category||'')+' · '+(p.unit||'');
+
   info.append(name,detail);
 
   const price=document.createElement('span');
@@ -187,45 +255,62 @@ async function loadProducts(){
 
   row.append(info,price,add);
   area.append(row);
- 
+ });
 }
 
 function addToCart(id){
  const item=cart.find(x=>x.id===id);
- if(item)item.quantity++;
- else cart.push({id,quantity:1});
+
+ if(item){
+  item.quantity++;
+ }else{
+  cart.push({id,quantity:1});
+ }
+
  showCart();
 }
 
 function changeQuantity(id,amount){
  const item=cart.find(x=>x.id===id);
  if(!item)return;
+
  item.quantity+=amount;
- if(item.quantity<=0)cart=cart.filter(x=>x.id!==id);
+
+ if(item.quantity<=0){
+  cart=cart.filter(x=>x.id!==id);
+ }
+
  showCart();
 }
 
 function showCart(){
  const area=document.getElementById('cart');
  area.replaceChildren();
+
  let total=0;
 
- if(!cart.length)area.textContent='Your cart is empty.';
+ if(!cart.length){
+  area.textContent='Your cart is empty.';
+ }
 
  cart.forEach(item=>{
   const p=products.find(x=>x.id===item.id);
   if(!p)return;
+
   total+=Number(p.price_sar)*item.quantity;
 
   const row=document.createElement('div');
   row.className='cart-row';
+
   const name=document.createElement('span');
   name.textContent=p.name+' × '+item.quantity;
+
   const controls=document.createElement('div');
 
   const minus=document.createElement('button');
   minus.textContent='−';
   minus.onclick=()=>changeQuantity(item.id,-1);
+
   const plus=document.createElement('button');
   plus.textContent='+';
   plus.onclick=()=>changeQuantity(item.id,1);
@@ -236,12 +321,85 @@ function showCart(){
  });
 
  document.getElementById('total').textContent='Total: '+money(total);
+ document.getElementById('orderButton').disabled=!cart.length;
 }
 
-db.auth.onAuthStateChange(()=>{updateAccount()});
-updateAccount();
-loadProducts();
-showCart();
+async function placeOrder(){
+ const button=document.getElementById('orderButton');
+
+ if(!cart.length){
+  message('cartMessage','Your cart is empty.');
+  return;
+ }
+
+ if(!currentUser){
+  message('cartMessage','Please login before placing an order.');
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent='Placing Order...';
+ message('cartMessage','Please wait...');
+
+ try{
+  const {data:profile,error:profileError}=await db
+   .from('profiles')
+   .select('full_name,phone,address')
+   .eq('id',currentUser.id)
+   .single();
+
+  if(profileError)throw profileError;
+
+  if(!profile.full_name||!profile.phone||!profile.address){
+   throw new Error('Please complete your name, phone and delivery address in your profile.');
+  }
+
+  const items=cart.map(item=>({
+   product_id:item.id,
+   quantity:item.quantity
+  }));
+
+  const note=document.getElementById('customerNote').value.trim();
+
+  const {data,error}=await db.rpc('place_store_order',{
+   p_items:items,
+   p_customer_note:note||null
+  });
+
+  if(error)throw error;
+
+  cart=[];
+  showCart();
+  document.getElementById('customerNote').value='';
+
+  message('cartMessage','Order placed successfully! Order ID: '+data);
+
+  await loadProducts();
+
+ }catch(error){
+  message('cartMessage','Order failed: '+error.message);
+ }finally{
+  button.disabled=!cart.length;
+  button.textContent='Place Order';
+ }
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+ currentUser=session?.user||null;
+
+ setTimeout(()=>{
+  updateAccount();
+ },0);
+});
+
+async function startApp(){
+ await updateAccount();
+ await loadProducts();
+ showCart();
+}
+
+startApp();
 </script>
+
 </body>
 </html>

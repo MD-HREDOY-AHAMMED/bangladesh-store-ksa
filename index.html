@@ -4,796 +4,93 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#087443">
-<title>Bangladesh Store KSA</title>
-
+<title>Bangladesh Store KSA | Admin & Store</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f4f7f5;color:#222}
-header{background:#087443;color:white;text-align:center;padding:22px 12px}
-main{max-width:650px;margin:auto;padding:16px}
-.card{background:white;padding:18px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #0001}
-input,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:7px;font-size:15px}
-textarea{min-height:75px}
-button{border:0;background:#087443;color:white;padding:11px 14px;border-radius:7px;cursor:pointer;margin:4px 0}
-button:disabled{opacity:.5}
-.full{width:100%;margin-top:8px}
-.product,.cart-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eee;padding:13px 0}
-.price,.total{color:#087443;font-weight:bold}
-.total{font-size:20px;margin-top:16px}
-.message{line-height:1.5;overflow-wrap:anywhere}
-.hidden{display:none!important}
-.permission{display:block;margin:8px 0}
-.staff-card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:12px 0}
+:root{--green:#087443;--green2:#0b9658;--dark:#123c2b;--bg:#f3f7f5;--card:#fff;--muted:#718078;--line:#e5ece8;--red:#c0392b;--gold:#d99b22;--shadow:0 8px 28px #153d2a0c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Arial,sans-serif;color:#203129}button,input,select,textarea{font:inherit}button{border:0;border-radius:10px;padding:11px 15px;background:var(--green);color:white;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.06)}button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:#eaf4ee;color:var(--green)}.danger{background:#fff0ee;color:var(--red)}.mutedbtn{background:#eef2ef;color:#405248}.small{padding:8px 11px;font-size:13px}.full{width:100%}input,select,textarea{width:100%;padding:12px;border:1px solid #dce5df;border-radius:10px;background:#fff;color:#203129;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--green2);box-shadow:0 0 0 3px #0b965818}textarea{min-height:85px;resize:vertical}label{display:block;font-size:13px;color:#52645a;font-weight:700;margin:10px 0 5px}.hidden{display:none!important}.muted{color:var(--muted)}.tiny{font-size:12px}.wrap{max-width:1200px;margin:auto;padding:18px}.topbar{background:linear-gradient(115deg,#075b37,#0b8b50);color:#fff;padding:22px 18px}.topinner{max-width:1200px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:15px}.brand{font-size:21px;font-weight:900}.brand small{display:block;font-size:12px;font-weight:500;opacity:.8;margin-top:4px}.top-actions{display:flex;gap:8px;align-items:center}.top-actions button{background:#ffffff20;border:1px solid #ffffff40}.layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:20px;max-width:1200px;margin:22px auto;padding:0 18px}.sidebar{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;height:max-content;position:sticky;top:14px;box-shadow:var(--shadow)}.navbtn{width:100%;text-align:left;background:transparent;color:#506057;padding:12px;border-radius:10px;margin:2px 0;font-weight:700}.navbtn.active,.navbtn:hover{background:#eaf5ee;color:var(--green)}.navhead{font-size:11px;letter-spacing:1.2px;color:#9aa69f;font-weight:900;padding:14px 10px 5px}.content{min-width:0}.pagehead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:2px 0 18px}.pagehead h1{margin:0;font-size:25px;color:var(--dark)}.pagehead p{margin:6px 0 0;color:var(--muted);font-size:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:18px;box-shadow:var(--shadow);margin-bottom:16px}.card h3{margin:0 0 14px;color:var(--dark)}.profilehero{display:flex;align-items:center;gap:16px;background:linear-gradient(120deg,#fff,#f0f8f3);border:1px solid #dcece2;border-radius:18px;padding:20px;margin-bottom:16px}.avatar{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:#d9efe2;color:var(--green);font-size:25px;font-weight:900;overflow:hidden;flex-shrink:0}.avatar img{width:100%;height:100%;object-fit:cover}.profilehero h2{margin:0 0 5px;color:var(--dark)}.profilehero p{margin:3px 0;color:var(--muted);font-size:13px}.pill{display:inline-block;border-radius:30px;padding:5px 9px;font-size:11px;font-weight:800;background:#e6f5ec;color:#087443}.pill.off{background:#fff0ed;color:#b83b2e}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:var(--shadow)}.stat .ico{font-size:21px}.stat .num{font-size:25px;font-weight:900;color:var(--dark);margin:8px 0 3px}.stat .lbl{font-size:12px;color:var(--muted)}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.fieldgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{background:#f7faf8;border:1px solid var(--line);border-radius:11px;padding:11px}.field small{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}.field strong{font-size:13px;overflow-wrap:anywhere}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:13px}th{color:#75837a;font-size:11px;text-transform:uppercase;letter-spacing:.5px}td strong{color:#24382d}.clickname{border:0;background:none;color:var(--green);padding:0;font-weight:800;text-align:left}.clickname:hover{text-decoration:underline}.actions{display:flex;gap:6px;flex-wrap:wrap}.productimg{width:42px;height:42px;border-radius:9px;object-fit:cover;background:#eef3ef}.itemrow{display:flex;align-items:center;gap:10px}.notice{padding:12px;border-radius:10px;background:#eef7f1;color:#17613b;font-size:13px;margin:10px 0}.error{background:#fff0ee;color:#a93226}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.formgrid .wide{grid-column:1/-1}.permissiongrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.check{display:flex;gap:9px;align-items:center;background:#f7faf8;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px}.check input{width:auto;margin:0}.detailhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.backbtn{background:#eef5f0;color:var(--green)}.loginwrap{max-width:520px;margin:28px auto;padding:0 16px}.loginbrand{text-align:center;color:var(--green);margin:24px 0}.loginbrand h1{margin:0}.loginbrand p{color:var(--muted)}.authswitch{display:flex;gap:8px}.authswitch button{flex:1}.empty{text-align:center;padding:24px;color:var(--muted)}.mobilemenu{display:none}.sectionhint{font-size:12px;color:var(--muted);margin-top:-7px;margin-bottom:12px}
+@media(max-width:850px){.layout{grid-template-columns:1fr;margin-top:14px}.sidebar{position:static;display:flex;overflow:auto;gap:5px;padding:8px}.navhead{display:none}.navbtn{white-space:nowrap;width:auto;flex-shrink:0;padding:10px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.topinner{align-items:flex-start}.brand{font-size:18px}}
+@media(max-width:520px){.wrap{padding:12px}.layout{padding:0 10px}.topbar{padding:16px 12px}.topinner{gap:8px}.top-actions{flex-direction:column;align-items:stretch}.top-actions button{padding:8px;font-size:12px}.profilehero{padding:14px}.avatar{width:55px;height:55px}.pagehead h1{font-size:21px}.card{padding:14px}.grid2,.fieldgrid,.formgrid{grid-template-columns:1fr}.formgrid .wide{grid-column:auto}.permissiongrid{grid-template-columns:1fr}.stat{padding:13px}.stat .num{font-size:22px}}
 </style>
 </head>
-
 <body>
-
-<header>
-<h2>🇧🇩 Bangladesh Store KSA</h2>
-<p>Your Bangladeshi Grocery Shop in Saudi Arabia</p>
+<header class="topbar">
+ <div class="topinner"><div class="brand">🇧🇩 Bangladesh Store KSA<small>Grocery Store Management</small></div>
+ <div class="top-actions"><span id="topUser" class="tiny"></span><button id="topLogout" class="hidden" onclick="logout()">Logout</button></div></div>
 </header>
 
-<main>
-
-<!-- CUSTOMER ACCOUNT -->
-<section class="card">
-<h3>Customer Account</h3>
-<div id="account">Checking account...</div>
-
-<div id="authForms">
-<h4>Create New Account</h4>
-<input id="regName" placeholder="Full Name">
-<input id="regPhone" placeholder="Phone Number">
-<input id="regAddress" placeholder="Delivery Address">
-<input id="regEmail" type="email" placeholder="Email Address">
-<input id="regPassword" type="password" placeholder="Password (minimum 6 characters)">
-<button class="full" onclick="register()">Register</button>
-
-<hr>
-<h4>Already have an account? Login</h4>
-<input id="loginEmail" type="email" placeholder="Email Address">
-<input id="loginPassword" type="password" placeholder="Password">
-<button class="full" onclick="login()">Login</button>
-<button class="full" onclick="showForgotPassword()">Forgot Password?</button>
+<div id="authPage" class="loginwrap">
+ <div class="loginbrand"><h1>Welcome</h1><p>Sign in or create your customer account</p></div>
+ <div class="card">
+  <div class="authswitch"><button id="loginTab" onclick="authMode('login')">Login</button><button id="registerTab" class="secondary" onclick="authMode('register')">Register</button></div>
+  <div id="loginForm">
+   <label>Email Address</label><input id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com">
+   <label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password">
+   <button class="full" onclick="login()">Login</button>
+   <button class="full secondary" onclick="forgotPassword()">Forgot Password?</button>
+  </div>
+  <div id="registerForm" class="hidden">
+   <label>Full Name</label><input id="regName" placeholder="Full name">
+   <label>Phone Number</label><input id="regPhone" placeholder="+966...">
+   <label>Delivery Address</label><textarea id="regAddress" placeholder="Your delivery address"></textarea>
+   <label>Email Address</label><input id="regEmail" type="email" placeholder="you@example.com">
+   <label>Password</label><input id="regPassword" type="password" placeholder="At least 6 characters">
+   <button class="full" onclick="register()">Create Account</button>
+  </div>
+  <div id="authMessage" class="notice hidden"></div>
+  <div id="recoveryBox" class="hidden"><label>Account Email</label><input id="recoveryEmail" type="email"><button class="full" onclick="sendReset()">Send Reset Link</button></div>
+  <div id="newPassBox" class="hidden"><label>New Password</label><input id="newPass" type="password"><label>Confirm Password</label><input id="newPass2" type="password"><button class="full" onclick="updatePassword()">Update Password</button></div>
+ </div>
 </div>
 
-<div id="passwordRecoveryBox" class="hidden">
-<h4>Reset Password</h4>
-<p>Enter your account email address.</p>
-<input id="recoveryEmail" type="email" placeholder="Email Address">
-<button class="full" onclick="sendPasswordReset()">Send Reset Link</button>
-<button class="full" onclick="hideForgotPassword()">Back to Login</button>
-<p id="recoveryMessage" class="message"></p>
-</div>
-
-<div id="passwordUpdateBox" class="hidden">
-<h4>Create New Password</h4>
-<input id="newPassword" type="password" placeholder="New Password (minimum 8 characters)">
-<input id="confirmNewPassword" type="password" placeholder="Confirm New Password">
-<button class="full" onclick="saveNewPassword()">Update Password</button>
-<p id="passwordUpdateMessage" class="message"></p>
-</div>
-
-<button class="full hidden" id="logoutButton" onclick="logout()">Logout</button>
-<p id="authMessage" class="message"></p>
-</section>
-
-<!-- MAIN ADMIN -->
-<section id="mainAdminDashboard" class="card hidden">
-<h2>👑 Main Admin Dashboard</h2>
-<p>Bangladesh Store KSA</p>
-<p id="adminAccessMessage">Checking Admin Access...</p>
-<div id="staffAdminArea"></div>
-</section>
-
-<!-- STAFF ADMIN -->
-<section id="staffDashboard" class="card hidden">
-<h2>Staff Admin Dashboard</h2>
-<p id="staffWelcome"></p>
-<h3>Your Permissions</h3>
-<div id="staffPermissionList"></div>
-<p>Only the permissions granted by Main Admin are available to this account.</p>
-</section>
-
-<!-- PRODUCTS -->
-<section class="card" id="customerProducts">
-<h3>Our Products</h3>
-<div id="products">Loading products...</div>
-</section>
-
-<!-- CART -->
-<section class="card" id="customerCart">
-<h3>🛒 My Shopping Cart</h3>
-<div id="cart">Your cart is empty.</div>
-<div class="total" id="total">Total: 0.00 SAR</div>
-<h4>Order Note (Optional)</h4>
-<textarea id="customerNote" placeholder="Special instructions..."></textarea>
-<button class="full" id="orderButton" onclick="placeOrder()">Place Order</button>
-<p id="cartMessage" class="message"></p>
-</section>
-
-</main>
-
-<footer style="text-align:center;padding:20px;color:#777">
-© 2026 Bangladesh Store KSA
-</footer>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script>
-const SUPABASE_URL='https://dbinmtkpdzumiowpfldq.supabase.co';
-const SUPABASE_KEY='sb_publishable_tu4B_lQGSbPpNKjhkxASlg_n6ZEP1zI';
-
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-let products=[];
-let cart=[];
-let currentUser=null;
-let currentAdminType=null;
-let passwordRecoveryMode=false;
-
-function money(v){
- return Number(v).toFixed(2)+' SAR';
-}
-
-function message(id,text){
- const el=document.getElementById(id);
- if(el)el.textContent=text;
-}
-
-function show(id){
- document.getElementById(id)?.classList.remove('hidden');
-}
-
-function hide(id){
- document.getElementById(id)?.classList.add('hidden');
-}
-
-/* REGISTRATION */
-
-async function register(){
- const name=document.getElementById('regName').value.trim();
- const phone=document.getElementById('regPhone').value.trim();
- const address=document.getElementById('regAddress').value.trim();
- const email=document.getElementById('regEmail').value.trim();
- const password=document.getElementById('regPassword').value;
-
- if(!name||!phone||!address||!email||password.length<6){
-  message('authMessage','Please fill all fields. Password must have at least 6 characters.');
-  return;
- }
-
- message('authMessage','Creating account...');
-
- const {data,error}=await db.auth.signUp({
-  email,password,
-  options:{data:{full_name:name,phone,address}}
- });
-
- if(error){
-  message('authMessage',error.message);
-  return;
- }
-
- message('authMessage',data.session?
-  'Registration successful!':
-  'Registration submitted. Please check your email.');
-
- await updateAccount();
-}
-
-/* LOGIN */
-
-async function login(){
- const email=document.getElementById('loginEmail').value.trim();
- const password=document.getElementById('loginPassword').value;
-
- if(!email||!password){
-  message('authMessage','Enter your email and password.');
-  return;
- }
-
- message('authMessage','Logging in...');
-
- const {error}=await db.auth.signInWithPassword({email,password});
-
- if(error){
-  message('authMessage',error.message);
-  return;
- }
-
- message('authMessage','Login successful!');
- await updateAccount();
-}
-
-/* LOGOUT */
-
-async function logout(){
- const {error}=await db.auth.signOut();
-
- if(error){
-  message('authMessage',error.message);
-  return;
- }
-
- cart=[];
- showCart();
- message('authMessage','Logged out.');
- await updateAccount();
-}
-
-/* PASSWORD RECOVERY */
-
-function showForgotPassword(){
- hide('authForms');
- show('passwordRecoveryBox');
- hide('passwordUpdateBox');
- document.getElementById('recoveryEmail').value=
-  document.getElementById('loginEmail').value.trim();
-}
-
-function hideForgotPassword(){
- show('authForms');
- hide('passwordRecoveryBox');
-}
-
-async function sendPasswordReset(){
- const email=document.getElementById('recoveryEmail').value.trim();
-
- if(!email){
-  message('recoveryMessage','Please enter your email.');
-  return;
- }
-
- message('recoveryMessage','Sending reset link...');
-
- const {error}=await db.auth.resetPasswordForEmail(email,{
-  redirectTo:'https://bangladesh-store-ksa.vercel.app/'
- });
-
- message('recoveryMessage',error?
-  error.message:
-  'Reset link sent. Please check your email.');
-}
-
-function showRecoveryForm(){
- passwordRecoveryMode=true;
- hide('authForms');
- hide('passwordRecoveryBox');
- hide('logoutButton');
- show('passwordUpdateBox');
-
- document.getElementById('account').textContent=
-  'Password recovery. Please create a new password.';
-}
-
-async function saveNewPassword(){
- const password=document.getElementById('newPassword').value;
- const confirm=document.getElementById('confirmNewPassword').value;
-
- if(password.length<8){
-  message('passwordUpdateMessage','Password must have at least 8 characters.');
-  return;
- }
-
- if(password!==confirm){
-  message('passwordUpdateMessage','Passwords do not match.');
-  return;
- }
-
- message('passwordUpdateMessage','Updating password...');
-
- const {error}=await db.auth.updateUser({password});
-
- if(error){
-  message('passwordUpdateMessage',error.message);
-  return;
- }
-
- message('passwordUpdateMessage','Password updated successfully!');
-
- passwordRecoveryMode=false;
- document.getElementById('newPassword').value='';
- document.getElementById('confirmNewPassword').value='';
-
- await db.auth.signOut();
- hide('passwordUpdateBox');
- show('authForms');
- message('authMessage','Your password has been changed. Please login.');
-}
-
-/* ACCOUNT */
-
-async function updateAccount(){
- const account=document.getElementById('account');
-
- try{
-  const {data,error}=await db.auth.getUser();
-  if(error)throw error;
-
-  currentUser=data.user;
-
-  document.getElementById('authForms').classList.toggle('hidden',!!currentUser);
-  document.getElementById('logoutButton').classList.toggle('hidden',!currentUser);
-
-  if(!currentUser){
-   account.textContent='You are not logged in.';
-   currentAdminType=null;
-   hide('mainAdminDashboard');
-   hide('staffDashboard');
-   return;
-  }
-
-  const {data:profile,error:profileError}=await db
-   .from('profiles')
-   .select('full_name,phone,address')
-   .eq('id',currentUser.id)
-   .single();
-
-  if(profileError)throw profileError;
-
-  account.textContent=
-   'Email: '+currentUser.email+
-   '\nName: '+(profile.full_name||'Not available')+
-   '\nPhone: '+(profile.phone||'Not available')+
-   '\nAddress: '+(profile.address||'Not available');
-
-  await loadAdminAccess();
-
- }catch(error){
-  account.textContent='Account information error: '+error.message;
- }
-}
-
-/* ADMIN ACCESS */
-
-async function loadAdminAccess(){
- hide('mainAdminDashboard');
- hide('staffDashboard');
- currentAdminType=null;
-
- if(!currentUser)return;
-
- const {data,error}=await db
-  .from('store_admins')
-  .select('admin_type,is_active,permissions')
-  .eq('user_id',currentUser.id)
-  .maybeSingle();
-
- if(error){
-  console.error('Admin access:',error.message);
-  return;
- }
-
- if(!data||!data.is_active)return;
-
- currentAdminType=data.admin_type;
-
- if(data.admin_type==='main_admin'){
-  show('mainAdminDashboard');
-  message('adminAccessMessage','Welcome, Main Admin!');
-  await showStaffAdminTools();
- }
-
- if(data.admin_type==='staff_admin'){
-  show('staffDashboard');
-  document.getElementById('staffWelcome').textContent=
-   'Welcome, '+(currentUser.email||'Staff Admin');
-  showStaffPermissions(data.permissions||{});
- }
-}
-
-function showStaffPermissions(permissions){
- const area=document.getElementById('staffPermissionList');
- area.replaceChildren();
-
- const names={
-  manage_products:'Manage Products',
-  manage_orders:'Manage Orders',
-  manage_customers:'Manage Customers',
-  manage_reviews:'Manage Reviews',
-  manage_notifications:'Manage Notifications'
- };
-
- Object.entries(names).forEach(([key,name])=>{
-  const p=document.createElement('p');
-  p.textContent=name+': '+(permissions[key]===true?'Allowed':'Not Allowed');
-  area.appendChild(p);
- });
-}
-
-/* PRODUCTS */
-
-async function loadProducts(){
- const area=document.getElementById('products');
-
- const {data,error}=await db.from('products')
-  .select('id,name,category,unit,price_sar')
-  .eq('is_available',true)
-  .order('name');
-
- if(error){
-  area.textContent='Products could not be loaded: '+error.message;
-  return;
- }
-
- products=data||[];
- area.replaceChildren();
-
- if(!products.length){
-  area.textContent='No products available.';
-  return;
- }
-
- products.forEach(p=>{
-  const row=document.createElement('div');
-  row.className='product';
-
-  const info=document.createElement('div');
-  const name=document.createElement('strong');
-  name.textContent=p.name;
-
-  const detail=document.createElement('div');
-  detail.textContent=(p.category||'')+' · '+(p.unit||'');
-
-  info.append(name,detail);
-
-  const price=document.createElement('span');
-  price.className='price';
-  price.textContent=money(p.price_sar);
-
-  const add=document.createElement('button');
-  add.textContent='Add +';
-  add.onclick=()=>addToCart(p.id);
-
-  row.append(info,price,add);
-  area.append(row);
- });
-}
-
-/* CART */
-
-function addToCart(id){
- const item=cart.find(x=>x.id===id);
-
- if(item)item.quantity++;
- else cart.push({id,quantity:1});
-
- showCart();
-}
-
-function changeQuantity(id,amount){
- const item=cart.find(x=>x.id===id);
- if(!item)return;
-
- item.quantity+=amount;
-
- if(item.quantity<=0){
-  cart=cart.filter(x=>x.id!==id);
- }
-
- showCart();
-}
-
-function showCart(){
- const area=document.getElementById('cart');
- area.replaceChildren();
-
- let total=0;
-
- if(!cart.length)area.textContent='Your cart is empty.';
-
- cart.forEach(item=>{
-  const p=products.find(x=>x.id===item.id);
-  if(!p)return;
-
-  total+=Number(p.price_sar)*item.quantity;
-
-  const row=document.createElement('div');
-  row.className='cart-row';
-
-  const name=document.createElement('span');
-  name.textContent=p.name+' × '+item.quantity;
-
-  const controls=document.createElement('div');
-
-  const minus=document.createElement('button');
-  minus.textContent='−';
-  minus.onclick=()=>changeQuantity(item.id,-1);
-
-  const plus=document.createElement('button');
-  plus.textContent='+';
-  plus.onclick=()=>changeQuantity(item.id,1);
-
-  controls.append(minus,plus);
-  row.append(name,controls);
-  area.append(row);
- });
-
- document.getElementById('total').textContent='Total: '+money(total);
- document.getElementById('orderButton').disabled=!cart.length;
-}
-
-/* PLACE ORDER */
-
-async function placeOrder(){
- const button=document.getElementById('orderButton');
-
- if(!cart.length){
-  message('cartMessage','Your cart is empty.');
-  return;
- }
-
- if(!currentUser){
-  message('cartMessage','Please login before placing an order.');
-  return;
- }
-
- button.disabled=true;
- button.textContent='Placing Order...';
-
- try{
-  const {data:profile,error:profileError}=await db
-   .from('profiles')
-   .select('full_name,phone,address')
-   .eq('id',currentUser.id)
-   .single();
-
-  if(profileError)throw profileError;
-
-  if(!profile.full_name||!profile.phone||!profile.address){
-   throw new Error('Please complete your name, phone and address.');
-  }
-
-  const items=cart.map(item=>({
-   product_id:item.id,
-   quantity:item.quantity
-  }));
-
-  const note=document.getElementById('customerNote').value.trim();
-
-  const {data,error}=await db.rpc('place_store_order',{
-   p_items:items,
-   p_customer_note:note||null
-  });
-
-  if(error)throw error;
-
-  cart=[];
-  showCart();
-  document.getElementById('customerNote').value='';
-
-  message('cartMessage','Order placed successfully! Order ID: '+data);
-  await loadProducts();
-
- }catch(error){
-  message('cartMessage','Order failed: '+error.message);
- }finally{
-  button.disabled=!cart.length;
-  button.textContent='Place Order';
- }
-}
-
-/* MAIN ADMIN: STAFF MANAGEMENT */
-
-async function showStaffAdminTools(){
- const area=document.getElementById('staffAdminArea');
-
- area.innerHTML=`
-  <hr>
-  <h3>Create New Staff Admin</h3>
-  <input id="staffName" placeholder="Staff Admin Name">
-  <input id="staffEmail" type="email" placeholder="Staff Admin Email">
-
-  <p>Select Permissions:</p>
-  <label class="permission"><input type="checkbox" class="staffPerm" value="manage_products"> Manage Products</label>
-  <label class="permission"><input type="checkbox" class="staffPerm" value="manage_orders"> Manage Orders</label>
-  <label class="permission"><input type="checkbox" class="staffPerm" value="manage_customers"> Manage Customers</label>
-  <label class="permission"><input type="checkbox" class="staffPerm" value="manage_reviews"> Manage Reviews</label>
-  <label class="permission"><input type="checkbox" class="staffPerm" value="manage_notifications"> Manage Notifications</label>
-
-  <button class="full" onclick="createStaffAdmin()">Send Invitation</button>
-  <p id="staffMessage" class="message"></p>
-
-  <hr>
-  <h3>Existing Staff Admins</h3>
-  <div id="staffList">Loading...</div>
-  <button class="full" onclick="loadStaffAdmins()">Refresh Staff List</button>
- `;
-
- await loadStaffAdmins();
-}
-
-async function createStaffAdmin(){
- if(currentAdminType!=='main_admin'){
-  message('staffMessage','Main Admin access required.');
-  return;
- }
-
- const full_name=document.getElementById('staffName').value.trim();
- const email=document.getElementById('staffEmail').value.trim();
-
- if(!full_name||!email){
-  message('staffMessage','Enter name and email.');
-  return;
- }
-
- const permissions={};
-
- document.querySelectorAll('.staffPerm').forEach(box=>{
-  permissions[box.value]=box.checked;
- });
-
- message('staffMessage','Sending invitation...');
-
- const {data,error}=await db.functions.invoke(
-  'staff-admin-manager',
-  {body:{full_name,email,permissions}}
- );
-
- if(error){
-  message('staffMessage','Invitation error: '+error.message);
-  return;
- }
-
- if(!data?.success){
-  message('staffMessage',data?.error||'Invitation failed.');
-  return;
- }
-
- message('staffMessage','Invitation sent successfully!');
- document.getElementById('staffName').value='';
- document.getElementById('staffEmail').value='';
-
- document.querySelectorAll('.staffPerm').forEach(box=>{
-  box.checked=false;
- });
-
- await loadStaffAdmins();
-}
-
-async function loadStaffAdmins(){
- const list=document.getElementById('staffList');
- if(!list)return;
-
- list.textContent='Loading...';
-
- const {data,error}=await db
-  .from('store_admins')
-  .select('user_id,permissions,is_active')
-  .eq('admin_type','staff_admin');
-
- if(error){
-  list.textContent='Error: '+error.message;
-  return;
- }
-
- if(!data||!data.length){
-  list.textContent='No Staff Admin found.';
-  return;
- }
-
- list.replaceChildren();
-
- data.forEach((staff,index)=>{
-  const item=document.createElement('div');
-  item.className='staff-card';
-
-  const heading=document.createElement('h4');
-  heading.textContent='Staff Admin '+(index+1);
-  item.appendChild(heading);
-
-  const id=document.createElement('p');
-  id.textContent='User ID: '+staff.user_id;
-  item.appendChild(id);
-
-  const activeLabel=document.createElement('label');
-  const activeBox=document.createElement('input');
-  activeBox.type='checkbox';
-  activeBox.checked=staff.is_active;
-  activeLabel.append(activeBox,' Account Active');
-  item.appendChild(activeLabel);
-
-  const permissions=[
-   ['manage_products','Manage Products'],
-   ['manage_orders','Manage Orders'],
-   ['manage_customers','Manage Customers'],
-   ['manage_reviews','Manage Reviews'],
-   ['manage_notifications','Manage Notifications']
-  ];
-
-  permissions.forEach(([key,label])=>{
-   const line=document.createElement('label');
-   line.className='permission';
-
-   const box=document.createElement('input');
-   box.type='checkbox';
-   box.checked=staff.permissions?.[key]===true;
-   box.dataset.permission=key;
-
-   line.append(box,' '+label);
-   item.appendChild(line);
-  });
-
-  const save=document.createElement('button');
-  save.textContent='Save Changes';
-
-  save.onclick=async()=>{
-   const newPermissions={};
-
-   item.querySelectorAll('[data-permission]').forEach(box=>{
-    newPermissions[box.dataset.permission]=box.checked;
-   });
-
-   save.disabled=true;
-   save.textContent='Saving...';
-
-   const {error}=await db
-    .from('store_admins')
-    .update({
-     permissions:newPermissions,
-     is_active:activeBox.checked
-    })
-    .eq('user_id',staff.user_id)
-    .eq('admin_type','staff_admin');
-
-   if(error){
-    alert('Save failed: '+error.message);
-   }else{
-    alert('Staff Admin updated successfully.');
-    await loadStaffAdmins();
-   }
-
-   save.disabled=false;
-   save.textContent='Save Changes';
-  };
-
-  item.appendChild(save);
-  list.appendChild(item);
- });
-}
-
-/* AUTH EVENTS */
-
-db.auth.onAuthStateChange((event,session)=>{
- currentUser=session?.user||null;
-
- if(event==='PASSWORD_RECOVERY'){
-  showRecoveryForm();
-  return;
- }
-
- if(event==='SIGNED_OUT'){
-  passwordRecoveryMode=false;
-  hide('passwordUpdateBox');
-  hide('mainAdminDashboard');
-  hide('staffDashboard');
- }
-
- if(!passwordRecoveryMode){
-  setTimeout(()=>{
-   updateAccount();
-  },0);
- }
-});
-
-/* START APP */
-
-async function startApp(){
-  try {
-    await loadProducts();
-    showCart();
-    await updateAccount();
-  } catch(error) {
-    console.error('App startup error:', error);
-    message('products','App error: '+error.message);
-  }
-}
-
-startApp();
-
+<div id="appPage" class="layout hidden">
+ <aside class="sidebar" id="sidebar">
+  <div class="navhead">OVERVIEW</div>
+  <button class="navbtn active" data-page="dashboard" onclick="go('dashboard')">⌂ Dashboard</button>
+  <button class="navbtn" data-page="products" onclick="go('products')">▦ Products</button>
+  <button class="navbtn" data-page="orders" onclick="go('orders')">🛍 Orders</button>
+  <button class="navbtn" data-page="customers" onclick="go('customers')">♙ Customers</button>
+  <button class="navbtn" data-page="staff" onclick="go('staff')">♟ Staff Admins</button>
+  <button class="navbtn" data-page="reviews" onclick="go('reviews')">★ Reviews</button>
+  <button class="navbtn" data-page="account" onclick="go('account')">⚙ My Account</button>
+  async function sendReset(){const email=$('recoveryEmail').value.trim();if(!email)return note('authMessage','Enter your email.',true);const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'});showAuthMessage(error?error.message:'Password reset link sent. Check your email.',!!error)}
+async function updatePassword(){const p=$('newPass').value;if(p.length<8||p!==$('newPass2').value)return note('authMessage','Passwords must match and be at least 8 characters.',true);const {error}=await db.auth.updateUser({password:p});if(error)return note('authMessage',error.message,true);alert('Password updated. Please log in again.');await logout()}
+async function logout(){await db.auth.signOut();cart=[]}
+async function loadProfile(){const {data,error}=await db.from('profiles').select('id,full_name,phone,address,role').eq('id',currentUser.id).maybeSingle();if(error)throw error;profile=data||{full_name:currentUser.user_metadata?.full_name||'Account User',phone:currentUser.user_metadata?.phone||'',address:currentUser.user_metadata?.address||'',role:'customer'};const {data:a,error:ae}=await db.from('store_admins').select('admin_type,is_active,permissions').eq('user_id',currentUser.id).maybeSingle();if(ae)console.warn(ae.message);adminType=a?.is_active?a.admin_type:null;staffPermissions=a?.permissions||{}}
+function profileCard(){const name=profile?.full_name||'Name not available';const email=currentUser?.email||'Email unavailable';const role=adminType==='main_admin'?'Main Admin':adminType==='staff_admin'?'Staff Admin':'Customer';return `<div class="avatar">${esc(initials(name))}</div><div style="min-width:0;flex:1"><h2>${esc(name)}</h2><p>${esc(email)}</p><p>${esc(profile?.phone||'Phone not added')} · ${esc(role)}</p><span class="pill">${adminType?'Admin Account Active':'Customer Account'}</span></div>`}
+async function enterApp(){ $('authPage').classList.add('hidden');$('topLogout').classList.remove('hidden');$('topUser').textContent=currentUser.email||'';await loadProfile();if(adminType){$('appPage').classList.remove('hidden');$('customerStore').classList.add('hidden');$('roleBadge').textContent=adminType==='main_admin'?'MAIN ADMIN':'STAFF ADMIN';buildNavigation();$('adminHero').innerHTML=profileCard();$('accountDetails').innerHTML=`<div class="profilehero">${profileCard()}</div>${profileFields(profile)}`;await refreshDashboard();go('dashboard')}else{$('appPage').classList.add('hidden');$('customerStore').classList.remove('hidden');await loadProducts();renderStoreProducts();renderCart();await loadMyOrders()}}
+function profileFields(p){return `<div class="fieldgrid"><div class="field"><small>Full Name</small><strong>${esc(p.full_name||'Not available')}</strong></div><div class="field"><small>Email</small><strong>${esc(currentUser.email||'Not available')}</strong></div><div class="field"><small>Phone</small><strong>${esc(p.phone||'Not available')}</strong></div><div class="field"><small>Account Role</small><strong>${esc(p.role||'customer')}</strong></div><div class="field" style="grid-column:1/-1"><small>Address</small><strong>${esc(p.address||'Not available')}</strong></div></div>`}
+function buildNavigation(){const hideStaff=adminType!=='main_admin';$('sidebar').querySelector('[data-page="staff"]').classList.toggle('hidden',hideStaff);$('sidebar').querySelector('[data-page="customers"]').classList.toggle('hidden',!can('manage_customers'));$('sidebar').querySelector('[data-page="products"]').classList.toggle('hidden',!can('manage_products'));$('sidebar').querySelector('[data-page="orders"]').classList.toggle('hidden',!can('manage_orders'));$('sidebar').querySelector('[data-page="reviews"]').classList.toggle('hidden',!can('manage_reviews'))}
+function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$('page-'+page)?.classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='products')loadProducts().then(renderProductRows);if(page==='orders')loadOrders();if(page==='customers')loadCustomers();if(page==='staff')loadStaff();if(page==='reviews')loadReviews()}
+async function refreshDashboard(){try{const [p,o,c,s]=await Promise.all([db.from('products').select('id',{count:'exact',head:true}),db.from('orders').select('id',{count:'exact',head:true}),db.from('profiles').select('id',{count:'exact',head:true}).eq('role','customer'),db.from('store_admins').select('user_id',{count:'exact',head:true}).eq('admin_type','staff_admin')]);$('statProducts').textContent=p.count??'—';$('statOrders').textContent=o.count??'—';$('statCustomers').textContent=c.count??'—';$('statStaff').textContent=s.count??'—';const {data,error}=await db.from('orders').select('id,customer_name,total_sar,status,created_at').order('created_at',{ascending:false}).limit(5);$('recentOrders').innerHTML=error?`<span class="muted">${esc(error.message)}</span>`:data?.length?data.map(x=>`<div class="itemrow" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span><strong>${esc(x.customer_name||'Customer')}</strong><br><small class="muted">${new Date(x.created_at).toLocaleDateString()}</small></span><span>${money(x.total_sar)}<br><small class="pill">${esc(x.status)}</small></span></div>`).join(''):'No orders yet'}catch(e){console.error(e)}}
+async function loadProducts(){const {data,error}=await db.from('products').select('id,name,category,unit,price_sar,stock_quantity,is_available,image_url').order('name');if(error){console.error(error);return}products=data||[]}
+function renderProductRows(){const body=$('productRows');if(!can('manage_products')){body.innerHTML='<tr><td colspan="6">You do not have product management permission.</td></tr>';return}body.innerHTML=products.map(p=>`<tr><td><div class="itemrow">${p.image_url?`<img class="productimg" src="${esc(p.image_url)}" onerror="this.style.display='none'">`:''}<strong>${esc(p.name)}</strong></div></td><td>${esc(p.category||'—')}<br><small class="muted">${esc(p.unit||'')}</small></td><td>${money(p.price_sar)}</td><td>${Number(p.stock_quantity||0)}</td><td><span class="pill ${p.is_available?'':'off'}">${p.is_available?'Available':'Hidden'}</span></td><td><div class="actions"><button class="small secondary" onclick="editProduct('${p.id}')">Edit</button><button class="small danger" onclick="deleteProduct('${p.id}')">Delete</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="empty">No products found.</td></tr>'}
+function newProduct(){if(!can('manage_products'))return alert('Permission required');$('productFormTitle').textContent='Add Product';$('productId').value='';['pName','pCategory','pUnit','pPrice','pStock','pImage'].forEach(id=>$(id).value='');$('pAvailable').checked=true;$('productFormCard').classList.remove('hidden')}
+function editProduct(id){const p=products.find(x=>x.id===id);if(!p)return;$('productFormTitle').textContent='Edit Product';$('productId').value=p.id;$('pName').value=p.name;$('pCategory').value=p.category||'';$('pUnit').value=p.unit||'';$('pPrice').value=p.price_sar;$('pStock').value=p.stock_quantity??0;$('pImage').value=p.image_url||'';$('pAvailable').checked=p.is_available;$('productFormCard').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
+function closeProductForm(){$('productFormCard').classList.add('hidden')}
+async function saveProduct(){if(!can('manage_products'))return;const name=$('pName').value.trim(),price=Number($('pPrice').value);if(!name||!Number.isFinite(price)||price<0)return note('productFormMsg','Enter a product name and valid price.',true);const row={name,category:$('pCategory').value.trim(),unit:$('pUnit').value.trim(),price_sar:price,stock_quantity:Math.max(0,Number($('pStock').value)||0),image_url:$('pImage').value.trim()||null,is_available:$('pAvailable').checked};const id=$('productId').value;const {error}=id?await db.from('products').update(row).eq('id',id):await db.from('products').insert(row);if(error)return note('productFormMsg',error.message,true);note('productFormMsg','Product saved successfully.');await loadProducts();renderProductRows();refreshDashboard();setTimeout(closeProductForm,700)}
+async function deleteProduct(id){const p=products.find(x=>x.id===id);if(!confirm(`Delete "${p?.name||'this product'}"?`))return;const {error}=await db.from('products').delete().eq('id',id);if(error)return alert('Delete failed: '+error.message);await loadProducts();renderProductRows();refreshDashboard()}
+async function loadOrders(){if(!can('manage_orders'))return $('orderRows').innerHTML='<tr><td colspan="6">Permission required.</td></tr>';const {data,error}=await db.from('orders').select('id,customer_id,customer_name,customer_phone,delivery_address,status,total_sar,customer_note,created_at,updated_at,order_items(id,product_name,quantity,unit_price_sar)').order('created_at',{ascending:false});if(error){$('orderRows').innerHTML=`<tr><td colspan="6">${esc(error.message)}</td></tr>`;return}orders=data||[];$('orderRows').innerHTML=orders.map(o=>`<tr><td><strong>${esc(o.customer_name||'Customer')}</strong><br><small>${esc(o.customer_phone||'')}</small></td><td><button class="clickname" onclick="showOrder('${o.id}')">View details</button></td><td>${money(o.total_sar)}</td><td><span class="pill">${esc(o.status)}</span></td><td>${new Date(o.created_at).toLocaleDateString()}</td><td><select aria-label="Order status" onchange="changeOrderStatus('${o.id}',this.value)">${['new','confirmed','preparing','out_for_delivery','delivered','cancelled'].map(s=>`<option value="${s}" ${s===o.status?'selected':''}>${s.replaceAll('_',' ')}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="6">No orders yet.</td></tr>';$('orderDetail').classList.add('hidden')}
+ function showOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;$('orderDetail').classList.remove('hidden');$('orderDetail').innerHTML=`<div class="detailhead"><h3>Order Details</h3><button class="small backbtn" onclick="$('orderDetail').classList.add('hidden')">Close</button></div><div class="fieldgrid"><div class="field"><small>Customer</small><strong>${esc(o.customer_name)}</strong></div><div class="field"><small>Phone</small><strong>${esc(o.customer_phone)}</strong></div><div class="field" style="grid-column:1/-1"><small>Delivery Address</small><strong>${esc(o.delivery_address)}</strong></div><div class="field"><small>Order Status</small><strong>${esc(o.status)}</strong></div><div class="field"><small>Total</small><strong>${money(o.total_sar)}</strong></div><div class="field" style="grid-column:1/-1"><small>Customer Note</small><strong>${esc(o.customer_note||'No note')}</strong></div></div><h3 style="margin-top:18px">Order Items</h3>${(o.order_items||[]).map(i=>`<div class="itemrow" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(i.product_name)} × ${i.quantity}</span><strong>${money(Number(i.unit_price_sar)*Number(i.quantity))}</strong></div>`).join('')||'No item details'}`}
+async function changeOrderStatus(id,status){const {error}=await db.from('orders').update({status,updated_at:new Date().toISOString()}).eq('id',id);if(error){alert('Could not update order: '+error.message);loadOrders()}else{await loadOrders();refreshDashboard()}}
+async function loadCustomers(){if(!can('manage_customers'))return $('customerRows').innerHTML='<tr><td colspan="4">Permission required.</td></tr>';const {data,error}=await db.from('profiles').select('id,full_name,phone,address,role').eq('role','customer').order('full_name');if(error){$('customerRows').innerHTML=`<tr><td colspan="4">${esc(error.message)}</td></tr>`;return}customers=data||[];$('customerRows').innerHTML=customers.map(c=>`<tr><td><button class="clickname" onclick="showCustomer('${c.id}')">${esc(c.full_name||'Name not provided')}</button></td><td>${esc(c.phone||'—')}</td><td>${esc(c.address||'—')}</td><td><button class="small secondary" onclick="showCustomer('${c.id}')">View Details</button></td></tr>`).join('')||'<tr><td colspan="4">No customers found.</td></tr>';$('customerDetail').classList.add('hidden')}
+async function showCustomer(id){const c=customers.find(x=>x.id===id);if(!c)return;const {data:os,error}=await db.from('orders').select('total_sar,status,created_at,order_items(product_name,quantity)').eq('customer_id',id).order('created_at',{ascending:false});$('customerDetail').classList.remove('hidden');$('customerDetail').innerHTML=`<div class="detailhead"><h3>${esc(c.full_name||'Customer Details')}</h3><button class="small backbtn" onclick="$('customerDetail').classList.add('hidden')">Close</button></div>${profileFields({...c,role:'customer'})}<h3 style="margin-top:18px">Order History</h3>${error?esc(error.message):(os?.length?os.map(o=>`<div class="itemrow" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span>${new Date(o.created_at).toLocaleDateString()} · ${esc(o.status)}<br><small class="muted">${(o.order_items||[]).map(i=>esc(i.product_name)+' × '+i.quantity).join(', ')}</small></span><strong>${money(o.total_sar)}</strong></div>`).join(''):'No orders found.')}`}
+function permissionInputs(prefix,selected={}){return Object.entries(PERMS).map(([key,label])=>`<label class="check"><input type="checkbox" id="${prefix}_${key}" ${selected[key]===true?'checked':''}> ${label}</label>`).join('')}
+function readPermissions(prefix){const out={};Object.keys(PERMS).forEach(k=>out[k]=$(prefix+'_'+k)?.checked===true);return out}
+async function loadStaff(){if(adminType!=='main_admin')return $('staffRows').textContent='Only Main Admin can manage staff.';$('staffCreateCard').classList.remove('hidden');$('newStaffPermissions').innerHTML=permissionInputs('new');const {data,error}=await db.from('store_admins').select('user_id,admin_type,permissions,is_active,created_at,profiles(full_name,phone,address)').eq('admin_type','staff_admin').order('created_at',{ascending:false});if(error){$('staffRows').textContent=error.message;return}staffList=data||[];$('staffRows').innerHTML=staffList.map((s,i)=>{const p=s.profiles||{};const name=p.full_name||'Name not provided';return `<div class="itemrow" style="justify-content:space-between;padding:13px 4px;border-bottom:1px solid var(--line)"><div style="display:flex;align-items:center;gap:11px;min-width:0"><div class="avatar" style="width:42px;height:42px;font-size:15px">${esc(initials(name))}</div><div><button class="clickname" onclick="showStaff('${s.user_id}')">${esc(name)}</button><div class="tiny muted">${esc(p.phone||'Phone not added')}</div></div></div><span class="pill ${s.is_active?'':'off'}">${s.is_active?'Active':'Inactive'}</span></div>`}).join('')||'<div class="empty">No Staff Admin accounts found.</div>';$('staffDetail').classList.add('hidden')}
+async function createStaff(){if(adminType!=='main_admin')return;const full_name=$('staffName').value.trim(),email=$('staffEmail').value.trim();if(!full_name||!email)return note('staffCreateMsg','Enter staff name and email.',true);note('staffCreateMsg','Sending invitation...');const {data,error}=await db.functions.invoke('staff-admin-manager',{body:{full_name,email,permissions:readPermissions('new')}});if(error)return note('staffCreateMsg','Invitation failed: '+error.message,true);if(!data?.success)return note('staffCreateMsg',data?.error||'Invitation failed.',true);note('staffCreateMsg','Invitation sent successfully.');$('staffName').value='';$('staffEmail').value='';await loadStaff()}
+function showStaff(id){const s=staffList.find(x=>x.user_id===id);if(!s)return;const p=s.profiles||{},name=p.full_name||'Name not provided';$('staffDetail').classList.remove('hidden');$('staffDetail').innerHTML=`<div class="detailhead"><div><h3>${esc(name)}</h3><p class="muted tiny">Staff Admin Profile & Permissions</p></div><button class="small backbtn" onclick="$('staffDetail').classList.add('hidden')">Close</button></div><div class="fieldgrid"><div class="field"><small>Full Name</small><strong>${esc(name)}</strong></div><div class="field"><small>Phone</small><strong>${esc(p.phone||'Not provided')}</strong></div><div class="field" style="grid-column:1/-1"><small>Address</small><strong>${esc(p.address||'Not provided')}</strong></div><div class="field"><small>Account Status</small><strong>${s.is_active?'Active':'Inactive'}</strong></div><div class="field"><small>Role</small><strong>Staff Admin</strong></div></div><h3 style="margin-top:18px">Manage Permissions</h3><div class="permissiongrid">${Object.entries(PERMS).map(([k,v])=>`<label class="check"><input type="checkbox" id="edit_${k}" ${s.permissions?.[k]===true?'checked':''}> ${v}</label>`).join('')}</div><label class="check" style="margin-top:12px"><input id="staffActive" type="checkbox" ${s.is_active?'checked':''}> Account Active</label><button style="margin-top:14px" onclick="saveStaff('${id}')">Save Staff Changes</button>`}
+async function saveStaff(id){const {error}=await db.from('store_admins').update({permissions:readPermissions('edit'),is_active:$('staffActive').checked}).eq('user_id',id).eq('admin_type','staff_admin');if(error)return alert('Save failed: '+error.message);alert('Staff Admin updated successfully.');await loadStaff()}
+ async function loadReviews(){if(!can('manage_reviews'))return $('reviewList').textContent='Permission required.';const {data,error}=await db.from('reviews').select('rating,comment,created_at,customer_id,profiles(full_name)').order('created_at',{ascending:false});if(error){$('reviewList').textContent=error.message;return}$('reviewList').innerHTML=data?.length?data.map(r=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><strong>${esc(r.profiles?.full_name||'Customer')}</strong> <span style="color:#d99b22">${'★'.repeat(Number(r.rating)||0)}</span><p style="margin:7px 0">${esc(r.comment||'No comment')}</p><small class="muted">${new Date(r.created_at).toLocaleDateString()}</small></div>`).join(''):'No reviews yet'}
+function renderStoreProducts(){$('storeProducts').innerHTML=products.filter(p=>p.is_available).map(p=>`<div class="itemrow" style="justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)"><div><strong>${esc(p.name)}</strong><div class="tiny muted">${esc(p.category||'')} · ${esc(p.unit||'')}</div><strong style="color:var(--green)">${money(p.price_sar)}</strong></div><button class="small" onclick="addCart('${p.id}')">Add +</button></div>`).join('')||'No products available.'}
+function addCart(id){const x=cart.find(i=>i.id===id);if(x)x.quantity++;else cart.push({id,quantity:1});renderCart()}
+function renderCart(){let total=0;$('cartRows').innerHTML=cart.map(i=>{const p=products.find(x=>x.id===i.id);if(!p)return '';total+=Number(p.price_sar)*i.quantity;return `<div class="itemrow" style="justify-content:space-between;padding:8px 0"><span>${esc(p.name)} × ${i.quantity}</span><span><button class="small secondary" onclick="qty('${i.id}',-1)">−</button> <button class="small secondary" onclick="qty('${i.id}',1)">+</button></span></div>`}).join('')||'Your cart is empty.';$('cartTotal').textContent='Total: '+money(total)}
+function qty(id,n){const i=cart.find(x=>x.id===id);if(!i)return;i.quantity+=n;if(i.quantity<1)cart=cart.filter(x=>x.id!==id);renderCart()}
+async function placeOrder(){if(!currentUser)return alert('Please login first.');if(!cart.length)return alert('Cart is empty.');$('placeOrderBtn').disabled=true;const {data,error}=await db.rpc('place_store_order',{p_items:cart.map(i=>({product_id:i.id,quantity:i.quantity})),p_customer_note:$('customerNote').value.trim()||null});$('placeOrderBtn').disabled=false;if(error)return note('cartMsg','Order failed: '+error.message,true);cart=[];$('customerNote').value='';renderCart();note('cartMsg','Order placed successfully! Reference: '+data);await loadProducts();renderStoreProducts();loadMyOrders()}
+async function loadMyOrders(){const {data,error}=await db.from('orders').select('total_sar,status,created_at,order_items(product_name,quantity)').eq('customer_id',currentUser.id).order('created_at',{ascending:false}).limit(10);$('myOrders').innerHTML=error?esc(error.message):data?.length?data.map(o=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><strong>${esc(o.status)}</strong> · ${money(o.total_sar)}<div class="tiny muted">${new Date(o.created_at).toLocaleString()} · ${(o.order_items||[]).map(i=>esc(i.product_name)+' × '+i.quantity).join(', ')}</div></div>`).join(''):'No orders yet.'}
+async function handleSession(session){currentUser=session?.user||null;if(!currentUser){profile=null;adminType=null;$('authPage').classList.remove('hidden');$('appPage').classList.add('hidden');$('customerStore').classList.add('hidden');$('topLogout').classList.add('hidden');$('topUser').textContent='';return}try{await enterApp()}catch(e){console.error(e);showAuthMessage('Could not load account: '+e.message,true)}}
+db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){$('authPage').classList.remove('hidden');$('recoveryBox').classList.add('hidden');$('newPassBox').classList.remove('hidden')}setTimeout(()=>handleSession(session),0)});
+(async()=>{const {data}=await db.auth.getSession();if(data.session)await handleSession(data.session);else handleSession(null)})();
 </script>
-
 </body>
 </html>

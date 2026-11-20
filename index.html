@@ -400,6 +400,229 @@ async function startApp(){
 
 startApp();
 </script>
+<!-- MAIN ADMIN DASHBOARD -->
+<section id="mainAdminDashboard" style="display:none;padding:15px;">
+  <h2>👑 Main Admin Dashboard</h2>
+  <p>Bangladesh Store KSA</p>
+  <div id="adminAccessMessage">Loading Admin Access...</div>
+  <div id="staffAdminArea"></div>
+</section>
+ <script>
+async function loadMainAdminDashboard() {
+  const dashboard = document.getElementById('mainAdminDashboard');
+  const message = document.getElementById('adminAccessMessage');
 
+  const { data: { user } } = await db.auth.getUser();
+
+  if (!user) {
+    dashboard.style.display = 'none';
+    return;
+  }
+
+  const { data, error } = await db
+    .from('store_admins')
+    .select('admin_type, is_active')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (error) {
+    message.textContent = 'Admin access check failed.';
+    return;
+  }
+
+  if (data && data.admin_type === 'main_admin' && data.is_active) {
+    dashboard.style.display = 'block';
+    message.textContent = 'Welcome, Main Admin!';
+  } else {
+    dashboard.style.display = 'none';
+  }
+}
+ </script>
+ <script>
+db.auth.onAuthStateChange(() => {
+  setTimeout(() => loadMainAdminDashboard(), 0);
+});
+
+loadMainAdminDashboard();
+ </script>
+ <script>
+async function showStaffAdminTools() {
+  const area = document.getElementById('staffAdminArea');
+
+  area.innerHTML = `
+    <hr>
+    <h3>Staff Admin Management</h3>
+
+    <h4>Create New Staff Admin</h4>
+    <input id="staffName" placeholder="Staff Admin Name">
+    <input id="staffEmail" type="email" placeholder="Staff Admin Email">
+
+    <p>Select Permissions:</p>
+    <label><input type="checkbox" class="staffPerm" value="manage_products"> Manage Products</label><br>
+    <label><input type="checkbox" class="staffPerm" value="manage_orders"> Manage Orders</label><br>
+    <label><input type="checkbox" class="staffPerm" value="manage_customers"> Manage Customers</label><br>
+    <label><input type="checkbox" class="staffPerm" value="manage_reviews"> Manage Reviews</label><br>
+    <label><input type="checkbox" class="staffPerm" value="manage_notifications"> Manage Notifications</label><br>
+
+    <button onclick="createStaffAdmin()">Send Invitation</button>
+    <p id="staffMessage"></p>
+
+    <hr>
+    <h4>Existing Staff Admins</h4>
+    <div id="staffList">Loading...</div>
+    <button onclick="loadStaffAdmins()">Refresh Staff List</button>
+  `;
+
+  await loadStaffAdmins();
+}
+
+async function createStaffAdmin() {
+  const full_name = document.getElementById('staffName').value.trim();
+  const email = document.getElementById('staffEmail').value.trim();
+
+  const permissions = {};
+  document.querySelectorAll('.staffPerm').forEach(box => {
+    permissions[box.value] = box.checked;
+  });
+
+  const message = document.getElementById('staffMessage');
+
+  if (!full_name || !email) {
+    message.textContent = 'Enter name and email.';
+    return;
+  }
+
+  message.textContent = 'Sending invitation...';
+
+  const { data, error } = await db.functions.invoke(
+    'staff-admin-manager',
+    { body: { full_name, email, permissions } }
+  );
+
+  if (error || !data?.success) {
+    message.textContent = data?.error || error?.message || 'Invitation failed.';
+    return;
+  }
+
+  message.textContent = 'Invitation sent successfully!';
+  document.getElementById('staffName').value = '';
+  document.getElementById('staffEmail').value = '';
+
+  await loadStaffAdmins();
+}
+
+async function loadStaffAdmins() {
+  const list = document.getElementById('staffList');
+  if (!list) return;
+
+  list.textContent = 'Loading...';
+
+  const { data, error } = await db
+    .from('store_admins')
+    .select('user_id, permissions, is_active')
+    .eq('admin_type', 'staff_admin');
+
+  if (error) {
+    list.textContent = 'Error: ' + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    list.textContent = 'No Staff Admin found.';
+    return;
+  }
+
+  list.innerHTML = '';
+
+  data.forEach((staff, index) => {
+    const item = document.createElement('div');
+    item.style.border = '1px solid #ccc';
+    item.style.padding = '10px';
+    item.style.margin = '10px 0';
+
+    const heading = document.createElement('h4');
+    heading.textContent = 'Staff Admin ' + (index + 1);
+    item.appendChild(heading);
+
+    const id = document.createElement('p');
+    id.textContent = 'User ID: ' + staff.user_id;
+    item.appendChild(id);
+
+    const active = document.createElement('label');
+    const activeBox = document.createElement('input');
+    activeBox.type = 'checkbox';
+    activeBox.checked = staff.is_active;
+    active.append(activeBox, ' Account Active');
+    item.appendChild(active);
+
+    const permissions = [
+      ['manage_products', 'Manage Products'],
+      ['manage_orders', 'Manage Orders'],
+      ['manage_customers', 'Manage Customers'],
+      ['manage_reviews', 'Manage Reviews'],
+      ['manage_notifications', 'Manage Notifications']
+    ];
+
+    permissions.forEach(([key, label]) => {
+      const line = document.createElement('div');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = staff.permissions?.[key] === true;
+      checkbox.dataset.permission = key;
+
+      line.append(checkbox, ' ' + label);
+      item.appendChild(line);
+    });
+
+    const save = document.createElement('button');
+    save.textContent = 'Save Changes';
+
+    save.onclick = async () => {
+      const newPermissions = {};
+
+      item.querySelectorAll('[data-permission]').forEach(box => {
+        newPermissions[box.dataset.permission] = box.checked;
+      });
+
+      save.disabled = true;
+      save.textContent = 'Saving...';
+
+      const { error } = await db
+        .from('store_admins')
+        .update({
+          permissions: newPermissions,
+          is_active: activeBox.checked
+        })
+        .eq('user_id', staff.user_id)
+        .eq('admin_type', 'staff_admin');
+
+      if (error) {
+        alert('Save failed: ' + error.message);
+      } else {
+        alert('Staff Admin updated successfully.');
+        await loadStaffAdmins();
+      }
+
+      save.disabled = false;
+      save.textContent = 'Save Changes';
+    };
+
+    item.appendChild(save);
+    list.appendChild(item);
+  });
+}
+
+const previousAdminLoader = loadMainAdminDashboard;
+
+loadMainAdminDashboard = async function() {
+  await previousAdminLoader();
+
+  const dashboard = document.getElementById('mainAdminDashboard');
+
+  if (dashboard && dashboard.style.display !== 'none') {
+    await showStaffAdminTools();
+  }
+};
+ </script>
 </body>
 </html>

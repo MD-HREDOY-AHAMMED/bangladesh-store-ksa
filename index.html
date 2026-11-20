@@ -11,12 +11,14 @@ body{margin:0;font-family:Arial;background:#f4f7f5;color:#222}
 header{background:#087443;color:white;text-align:center;padding:22px 12px}
 main{max-width:600px;margin:auto;padding:16px}
 .card{background:white;padding:18px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #0001}
+input{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:7px}
+button{border:0;background:#087443;color:white;padding:11px 14px;border-radius:7px;cursor:pointer}
+.full{width:100%;margin-top:8px}
 .product{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eee;padding:14px 0}
-.price{color:#087443;font-weight:bold;white-space:nowrap}
-button{border:0;background:#087443;color:white;padding:10px 13px;border-radius:7px}
-.cart-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #eee}
-.cart-row button{padding:7px 11px}
+.price{color:#087443;font-weight:bold}
+.cart-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #eee}
 .total{font-size:20px;font-weight:bold;color:#087443;margin-top:16px}
+#account{background:#eef7f0;padding:12px;border-radius:8px}
 </style>
 </head>
 <body>
@@ -25,9 +27,28 @@ button{border:0;background:#087443;color:white;padding:10px 13px;border-radius:7
 <p>Your Bangladeshi Grocery Shop in Saudi Arabia</p>
 </header>
 <main>
+
 <section class="card">
-<h3>Welcome to Our Store</h3>
-<p>Fresh groceries at affordable prices.</p>
+<h3>Customer Account</h3>
+<div id="account">Checking account...</div>
+
+<div id="authForms">
+<h4>Create New Account</h4>
+<input id="regName" placeholder="Full Name">
+<input id="regPhone" placeholder="Phone Number">
+<input id="regAddress" placeholder="Delivery Address">
+<input id="regEmail" type="email" placeholder="Email Address">
+<input id="regPassword" type="password" placeholder="Password (minimum 6 characters)">
+<button class="full" onclick="register()">Register</button>
+
+<hr>
+<h4>Already have an account? Login</h4>
+<input id="loginEmail" type="email" placeholder="Email Address">
+<input id="loginPassword" type="password" placeholder="Password">
+<button class="full" onclick="login()">Login</button>
+</div>
+<button class="full" id="logoutButton" style="display:none" onclick="logout()">Logout</button>
+<p id="authMessage"></p>
 </section>
 
 <section class="card">
@@ -39,147 +60,164 @@ button{border:0;background:#087443;color:white;padding:10px 13px;border-radius:7
 <h3>🛒 My Shopping Cart</h3>
 <div id="cart">Your cart is empty.</div>
 <div class="total" id="total">Total: 0.00 SAR</div>
-<p id="cartMessage">Add products to your cart.</p>
+<p id="cartMessage"></p>
 </section>
+
 </main>
-<footer style="text-align:center;padding:20px;color:#777">
-© 2026 Bangladesh Store KSA
-</footer>
+<footer style="text-align:center;padding:20px;color:#777">© 2026 Bangladesh Store KSA</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const SUPABASE_URL = 'https://dbinmtkpdzumiowpfldq.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_tu4B_lQGSbPpNKjhkxASlg_n6ZEP1zI';
+const SUPABASE_URL='https://dbinmtkpdzumiowpfldq.supabase.co';
+const SUPABASE_KEY='sb_publishable_tu4B_lQGSbPpNKjhkxASlg_n6ZEP1zI';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-let products = [];
-let cart = [];
+let products=[];
+let cart=[];
 
-function money(value) {
-  return Number(value).toFixed(2) + ' SAR';
+function money(v){return Number(v).toFixed(2)+' SAR'}
+
+async function register(){
+ const name=document.getElementById('regName').value.trim();
+ const phone=document.getElementById('regPhone').value.trim();
+ const address=document.getElementById('regAddress').value.trim();
+ const email=document.getElementById('regEmail').value.trim();
+ const password=document.getElementById('regPassword').value;
+ const msg=document.getElementById('authMessage');
+
+ if(!name||!phone||!address||!email||password.length<6){
+  msg.textContent='Please fill all fields. Password must have at least 6 characters.';
+  return;
+ }
+
+ msg.textContent='Creating account...';
+
+ const {data,error}=await db.auth.signUp({
+  email,password,
+  options:{data:{full_name:name,phone,address}}
+ });
+
+ if(error){msg.textContent=error.message;return;}
+
+ msg.textContent=data.session
+  ? 'Registration successful! You are logged in.'
+  : 'Registration submitted. Check your email to confirm your account.';
+
+ await updateAccount();
 }
 
-async function loadProducts() {
-  const area = document.getElementById('products');
-  area.textContent = 'Loading products...';
+async function login(){
+ const email=document.getElementById('loginEmail').value.trim();
+ const password=document.getElementById('loginPassword').value;
+ const msg=document.getElementById('authMessage');
 
-  const {data, error} = await db
-    .from('products')
-    .select('id,name,category,unit,price_sar')
-    .eq('is_available', true)
-    .order('name');
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg.textContent=error.message;return;}
 
-  if (error) {
-    area.textContent = 'Products could not be loaded.';
-    console.error(error);
-    return;
-  }
-
-  products = data || [];
-  area.replaceChildren();
-
-  if (products.length === 0) {
-    area.textContent = 'No products available.';
-    return;
-  }
-
-  products.forEach(product => {
-    const row = document.createElement('div');
-    row.className = 'product';
-
-    const info = document.createElement('div');
-    const name = document.createElement('strong');
-    name.textContent = product.name;
-
-    const details = document.createElement('div');
-    details.textContent = (product.category || '') + ' · ' +
-      (product.unit || '');
-
-    const price = document.createElement('div');
-    price.className = 'price';
-    price.textContent = money(product.price_sar);
-
-    const add = document.createElement('button');
-    add.textContent = 'Add +';
-    add.onclick = () => addToCart(product.id);
-
-    info.append(name, details);
-    row.append(info, price, add);
-    area.append(row);
-  });
+ msg.textContent='Login successful!';
+ await updateAccount();
 }
 
-function addToCart(id) {
-  const item = cart.find(x => x.id === id);
-
-  if (item) {
-    item.quantity++;
-  } else {
-    cart.push({id, quantity: 1});
-  }
-
-  showCart();
+async function logout(){
+ await db.auth.signOut();
+ document.getElementById('authMessage').textContent='Logged out.';
+ await updateAccount();
 }
 
-function changeQuantity(id, amount) {
-  const item = cart.find(x => x.id === id);
-  if (!item) return;
+async function updateAccount(){
+ const {data}=await db.auth.getUser();
+ const user=data.user;
+ const account=document.getElementById('account');
 
-  item.quantity += amount;
+ document.getElementById('authForms').style.display=user?'none':'block';
+ document.getElementById('logoutButton').style.display=user?'block':'none';
 
-  if (item.quantity <= 0) {
-    cart = cart.filter(x => x.id !== id);
-  }
-
-  showCart();
+ account.textContent=user?'Logged in: '+user.email:'You are not logged in.';
 }
 
-function showCart() {
-  const area = document.getElementById('cart');
-  area.replaceChildren();
+async function loadProducts(){
+ const area=document.getElementById('products');
+ const {data,error}=await db.from('products')
+  .select('id,name,category,unit,price_sar')
+  .eq('is_available',true).order('name');
 
-  if (cart.length === 0) {
-    area.textContent = 'Your cart is empty.';
-  }
+ if(error){area.textContent='Products could not be loaded.';return;}
+ products=data||[];
+ area.replaceChildren();
 
-  let total = 0;
+ products.forEach(p=>{
+  const row=document.createElement('div');
+  row.className='product';
+  const info=document.createElement('div');
+  const name=document.createElement('strong');
+  name.textContent=p.name;
+  const detail=document.createElement('div');
+  detail.textContent=(p.category||'')+' · '+(p.unit||'');
+  info.append(name,detail);
 
-  cart.forEach(item => {
-    const product = products.find(p => p.id === item.id);
-    if (!product) return;
+  const price=document.createElement('span');
+  price.className='price';
+  price.textContent=money(p.price_sar);
 
-    const subtotal = Number(product.price_sar) * item.quantity;
-    total += subtotal;
+  const add=document.createElement('button');
+  add.textContent='Add +';
+  add.onclick=()=>addToCart(p.id);
 
-    const row = document.createElement('div');
-    row.className = 'cart-row';
-
-    const name = document.createElement('span');
-    name.textContent = product.name + ' × ' + item.quantity;
-
-    const controls = document.createElement('div');
-
-    const minus = document.createElement('button');
-    minus.textContent = '−';
-    minus.onclick = () => changeQuantity(item.id, -1);
-
-    const plus = document.createElement('button');
-    plus.textContent = '+';
-    plus.onclick = () => changeQuantity(item.id, 1);
-
-    controls.append(minus, plus);
-    row.append(name, controls);
-    area.append(row);
-  });
-
-  document.getElementById('total').textContent =
-    'Total: ' + money(total);
-
-  document.getElementById('cartMessage').textContent =
-    cart.length ? 'Your selected items are in the cart.' :
-    'Add products to your cart.';
+  row.append(info,price,add);
+  area.append(row);
+ });
 }
 
+function addToCart(id){
+ const item=cart.find(x=>x.id===id);
+ if(item)item.quantity++;
+ else cart.push({id,quantity:1});
+ showCart();
+}
+
+function changeQuantity(id,amount){
+ const item=cart.find(x=>x.id===id);
+ if(!item)return;
+ item.quantity+=amount;
+ if(item.quantity<=0)cart=cart.filter(x=>x.id!==id);
+ showCart();
+}
+
+function showCart(){
+ const area=document.getElementById('cart');
+ area.replaceChildren();
+ let total=0;
+
+ if(!cart.length)area.textContent='Your cart is empty.';
+
+ cart.forEach(item=>{
+  const p=products.find(x=>x.id===item.id);
+  if(!p)return;
+  total+=Number(p.price_sar)*item.quantity;
+
+  const row=document.createElement('div');
+  row.className='cart-row';
+  const name=document.createElement('span');
+  name.textContent=p.name+' × '+item.quantity;
+  const controls=document.createElement('div');
+
+  const minus=document.createElement('button');
+  minus.textContent='−';
+  minus.onclick=()=>changeQuantity(item.id,-1);
+  const plus=document.createElement('button');
+  plus.textContent='+';
+  plus.onclick=()=>changeQuantity(item.id,1);
+
+  controls.append(minus,plus);
+  row.append(name,controls);
+  area.append(row);
+ });
+
+ document.getElementById('total').textContent='Total: '+money(total);
+}
+
+db.auth.onAuthStateChange(()=>{updateAccount()});
+updateAccount();
 loadProducts();
 showCart();
 </script>

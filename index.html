@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,19 +10,20 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#f4f7f5;color:#222}
 header{background:#087443;color:white;text-align:center;padding:22px 12px}
-main{max-width:600px;margin:auto;padding:16px}
+main{max-width:650px;margin:auto;padding:16px}
 .card{background:white;padding:18px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #0001}
 input,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:7px;font-size:15px}
-textarea{min-height:75px;resize:vertical}
-button{border:0;background:#087443;color:white;padding:11px 14px;border-radius:7px;cursor:pointer}
+textarea{min-height:75px}
+button{border:0;background:#087443;color:white;padding:11px 14px;border-radius:7px;cursor:pointer;margin:4px 0}
 button:disabled{opacity:.5}
 .full{width:100%;margin-top:8px}
-.product{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eee;padding:14px 0}
-.price{color:#087443;font-weight:bold}
-.cart-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #eee;gap:8px}
-.total{font-size:20px;font-weight:bold;color:#087443;margin-top:16px}
-#account{background:#eef7f0;padding:12px;border-radius:8px;line-height:1.8;white-space:pre-line}
-.message{margin-top:10px;line-height:1.5}
+.product,.cart-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eee;padding:13px 0}
+.price,.total{color:#087443;font-weight:bold}
+.total{font-size:20px;margin-top:16px}
+.message{line-height:1.5;overflow-wrap:anywhere}
+.hidden{display:none!important}
+.permission{display:block;margin:8px 0}
+.staff-card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:12px 0}
 </style>
 </head>
 
@@ -36,6 +36,7 @@ button:disabled{opacity:.5}
 
 <main>
 
+<!-- CUSTOMER ACCOUNT -->
 <section class="card">
 <h3>Customer Account</h3>
 <div id="account">Checking account...</div>
@@ -47,32 +48,67 @@ button:disabled{opacity:.5}
 <input id="regAddress" placeholder="Delivery Address">
 <input id="regEmail" type="email" placeholder="Email Address">
 <input id="regPassword" type="password" placeholder="Password (minimum 6 characters)">
-<button class="full" id="registerButton" onclick="register()">Register</button>
+<button class="full" onclick="register()">Register</button>
 
 <hr>
 <h4>Already have an account? Login</h4>
 <input id="loginEmail" type="email" placeholder="Email Address">
 <input id="loginPassword" type="password" placeholder="Password">
 <button class="full" onclick="login()">Login</button>
+<button class="full" onclick="showForgotPassword()">Forgot Password?</button>
 </div>
 
-<button class="full" id="logoutButton" style="display:none" onclick="logout()">Logout</button>
+<div id="passwordRecoveryBox" class="hidden">
+<h4>Reset Password</h4>
+<p>Enter your account email address.</p>
+<input id="recoveryEmail" type="email" placeholder="Email Address">
+<button class="full" onclick="sendPasswordReset()">Send Reset Link</button>
+<button class="full" onclick="hideForgotPassword()">Back to Login</button>
+<p id="recoveryMessage" class="message"></p>
+</div>
+
+<div id="passwordUpdateBox" class="hidden">
+<h4>Create New Password</h4>
+<input id="newPassword" type="password" placeholder="New Password (minimum 8 characters)">
+<input id="confirmNewPassword" type="password" placeholder="Confirm New Password">
+<button class="full" onclick="saveNewPassword()">Update Password</button>
+<p id="passwordUpdateMessage" class="message"></p>
+</div>
+
+<button class="full hidden" id="logoutButton" onclick="logout()">Logout</button>
 <p id="authMessage" class="message"></p>
 </section>
 
-<section class="card">
+<!-- MAIN ADMIN -->
+<section id="mainAdminDashboard" class="card hidden">
+<h2>👑 Main Admin Dashboard</h2>
+<p>Bangladesh Store KSA</p>
+<p id="adminAccessMessage">Checking Admin Access...</p>
+<div id="staffAdminArea"></div>
+</section>
+
+<!-- STAFF ADMIN -->
+<section id="staffDashboard" class="card hidden">
+<h2>Staff Admin Dashboard</h2>
+<p id="staffWelcome"></p>
+<h3>Your Permissions</h3>
+<div id="staffPermissionList"></div>
+<p>Only the permissions granted by Main Admin are available to this account.</p>
+</section>
+
+<!-- PRODUCTS -->
+<section class="card" id="customerProducts">
 <h3>Our Products</h3>
 <div id="products">Loading products...</div>
 </section>
 
-<section class="card">
+<!-- CART -->
+<section class="card" id="customerCart">
 <h3>🛒 My Shopping Cart</h3>
 <div id="cart">Your cart is empty.</div>
 <div class="total" id="total">Total: 0.00 SAR</div>
-
 <h4>Order Note (Optional)</h4>
-<textarea id="customerNote" placeholder="Write any special instructions..."></textarea>
-
+<textarea id="customerNote" placeholder="Special instructions..."></textarea>
 <button class="full" id="orderButton" onclick="placeOrder()">Place Order</button>
 <p id="cartMessage" class="message"></p>
 </section>
@@ -94,14 +130,27 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let products=[];
 let cart=[];
 let currentUser=null;
+let currentAdminType=null;
+let passwordRecoveryMode=false;
 
 function money(v){
  return Number(v).toFixed(2)+' SAR';
 }
 
 function message(id,text){
- document.getElementById(id).textContent=text;
+ const el=document.getElementById(id);
+ if(el)el.textContent=text;
 }
+
+function show(id){
+ document.getElementById(id)?.classList.remove('hidden');
+}
+
+function hide(id){
+ document.getElementById(id)?.classList.add('hidden');
+}
+
+/* REGISTRATION */
 
 async function register(){
  const name=document.getElementById('regName').value.trim();
@@ -127,14 +176,14 @@ async function register(){
   return;
  }
 
- if(data.session){
-  message('authMessage','Registration successful! You are logged in.');
- }else{
-  message('authMessage','Registration submitted. Please check your email.');
- }
+ message('authMessage',data.session?
+  'Registration successful!':
+  'Registration submitted. Please check your email.');
 
  await updateAccount();
 }
+
+/* LOGIN */
 
 async function login(){
  const email=document.getElementById('loginEmail').value.trim();
@@ -158,6 +207,8 @@ async function login(){
  await updateAccount();
 }
 
+/* LOGOUT */
+
 async function logout(){
  const {error}=await db.auth.signOut();
 
@@ -172,25 +223,107 @@ async function logout(){
  await updateAccount();
 }
 
+/* PASSWORD RECOVERY */
+
+function showForgotPassword(){
+ hide('authForms');
+ show('passwordRecoveryBox');
+ hide('passwordUpdateBox');
+ document.getElementById('recoveryEmail').value=
+  document.getElementById('loginEmail').value.trim();
+}
+
+function hideForgotPassword(){
+ show('authForms');
+ hide('passwordRecoveryBox');
+}
+
+async function sendPasswordReset(){
+ const email=document.getElementById('recoveryEmail').value.trim();
+
+ if(!email){
+  message('recoveryMessage','Please enter your email.');
+  return;
+ }
+
+ message('recoveryMessage','Sending reset link...');
+
+ const {error}=await db.auth.resetPasswordForEmail(email,{
+  redirectTo:'https://bangladesh-store-ksa.vercel.app/'
+ });
+
+ message('recoveryMessage',error?
+  error.message:
+  'Reset link sent. Please check your email.');
+}
+
+function showRecoveryForm(){
+ passwordRecoveryMode=true;
+ hide('authForms');
+ hide('passwordRecoveryBox');
+ hide('logoutButton');
+ show('passwordUpdateBox');
+
+ document.getElementById('account').textContent=
+  'Password recovery. Please create a new password.';
+}
+
+async function saveNewPassword(){
+ const password=document.getElementById('newPassword').value;
+ const confirm=document.getElementById('confirmNewPassword').value;
+
+ if(password.length<8){
+  message('passwordUpdateMessage','Password must have at least 8 characters.');
+  return;
+ }
+
+ if(password!==confirm){
+  message('passwordUpdateMessage','Passwords do not match.');
+  return;
+ }
+
+ message('passwordUpdateMessage','Updating password...');
+
+ const {error}=await db.auth.updateUser({password});
+
+ if(error){
+  message('passwordUpdateMessage',error.message);
+  return;
+ }
+
+ message('passwordUpdateMessage','Password updated successfully!');
+
+ passwordRecoveryMode=false;
+ document.getElementById('newPassword').value='';
+ document.getElementById('confirmNewPassword').value='';
+
+ await db.auth.signOut();
+ hide('passwordUpdateBox');
+ show('authForms');
+ message('authMessage','Your password has been changed. Please login.');
+}
+
+/* ACCOUNT */
+
 async function updateAccount(){
  const account=document.getElementById('account');
 
  try{
   const {data,error}=await db.auth.getUser();
-
   if(error)throw error;
 
   currentUser=data.user;
 
-  document.getElementById('authForms').style.display=currentUser?'none':'block';
-  document.getElementById('logoutButton').style.display=currentUser?'block':'none';
+  document.getElementById('authForms').classList.toggle('hidden',!!currentUser);
+  document.getElementById('logoutButton').classList.toggle('hidden',!currentUser);
 
   if(!currentUser){
    account.textContent='You are not logged in.';
+   currentAdminType=null;
+   hide('mainAdminDashboard');
+   hide('staffDashboard');
    return;
   }
-
-  account.textContent='Loading profile...';
 
   const {data:profile,error:profileError}=await db
    .from('profiles')
@@ -206,10 +339,71 @@ async function updateAccount(){
    '\nPhone: '+(profile.phone||'Not available')+
    '\nAddress: '+(profile.address||'Not available');
 
+  await loadAdminAccess();
+
  }catch(error){
   account.textContent='Account information error: '+error.message;
  }
 }
+
+/* ADMIN ACCESS */
+
+async function loadAdminAccess(){
+ hide('mainAdminDashboard');
+ hide('staffDashboard');
+ currentAdminType=null;
+
+ if(!currentUser)return;
+
+ const {data,error}=await db
+  .from('store_admins')
+  .select('admin_type,is_active,permissions')
+  .eq('user_id',currentUser.id)
+  .maybeSingle();
+
+ if(error){
+  console.error('Admin access:',error.message);
+  return;
+ }
+
+ if(!data||!data.is_active)return;
+
+ currentAdminType=data.admin_type;
+
+ if(data.admin_type==='main_admin'){
+  show('mainAdminDashboard');
+  message('adminAccessMessage','Welcome, Main Admin!');
+  await showStaffAdminTools();
+ }
+
+ if(data.admin_type==='staff_admin'){
+  show('staffDashboard');
+  document.getElementById('staffWelcome').textContent=
+   'Welcome, '+(currentUser.email||'Staff Admin');
+  showStaffPermissions(data.permissions||{});
+ }
+}
+
+function showStaffPermissions(permissions){
+ const area=document.getElementById('staffPermissionList');
+ area.replaceChildren();
+
+ const names={
+  manage_products:'Manage Products',
+  manage_orders:'Manage Orders',
+  manage_customers:'Manage Customers',
+  manage_reviews:'Manage Reviews',
+  manage_notifications:'Manage Notifications'
+ };
+
+ Object.entries(names).forEach(([key,name])=>{
+  const p=document.createElement('p');
+  p.textContent=name+': '+(permissions[key]===true?'Allowed':'Not Allowed');
+  area.appendChild(p);
+ });
+}
+
+/* PRODUCTS */
 
 async function loadProducts(){
  const area=document.getElementById('products');
@@ -258,14 +452,13 @@ async function loadProducts(){
  });
 }
 
+/* CART */
+
 function addToCart(id){
  const item=cart.find(x=>x.id===id);
 
- if(item){
-  item.quantity++;
- }else{
-  cart.push({id,quantity:1});
- }
+ if(item)item.quantity++;
+ else cart.push({id,quantity:1});
 
  showCart();
 }
@@ -289,9 +482,7 @@ function showCart(){
 
  let total=0;
 
- if(!cart.length){
-  area.textContent='Your cart is empty.';
- }
+ if(!cart.length)area.textContent='Your cart is empty.';
 
  cart.forEach(item=>{
   const p=products.find(x=>x.id===item.id);
@@ -324,6 +515,8 @@ function showCart(){
  document.getElementById('orderButton').disabled=!cart.length;
 }
 
+/* PLACE ORDER */
+
 async function placeOrder(){
  const button=document.getElementById('orderButton');
 
@@ -339,7 +532,6 @@ async function placeOrder(){
 
  button.disabled=true;
  button.textContent='Placing Order...';
- message('cartMessage','Please wait...');
 
  try{
   const {data:profile,error:profileError}=await db
@@ -351,7 +543,7 @@ async function placeOrder(){
   if(profileError)throw profileError;
 
   if(!profile.full_name||!profile.phone||!profile.address){
-   throw new Error('Please complete your name, phone and delivery address in your profile.');
+   throw new Error('Please complete your name, phone and address.');
   }
 
   const items=cart.map(item=>({
@@ -373,7 +565,6 @@ async function placeOrder(){
   document.getElementById('customerNote').value='';
 
   message('cartMessage','Order placed successfully! Order ID: '+data);
-
   await loadProducts();
 
  }catch(error){
@@ -384,320 +575,207 @@ async function placeOrder(){
  }
 }
 
+/* MAIN ADMIN: STAFF MANAGEMENT */
+
+async function showStaffAdminTools(){
+ const area=document.getElementById('staffAdminArea');
+
+ area.innerHTML=`
+  <hr>
+  <h3>Create New Staff Admin</h3>
+  <input id="staffName" placeholder="Staff Admin Name">
+  <input id="staffEmail" type="email" placeholder="Staff Admin Email">
+
+  <p>Select Permissions:</p>
+  <label class="permission"><input type="checkbox" class="staffPerm" value="manage_products"> Manage Products</label>
+  <label class="permission"><input type="checkbox" class="staffPerm" value="manage_orders"> Manage Orders</label>
+  <label class="permission"><input type="checkbox" class="staffPerm" value="manage_customers"> Manage Customers</label>
+  <label class="permission"><input type="checkbox" class="staffPerm" value="manage_reviews"> Manage Reviews</label>
+  <label class="permission"><input type="checkbox" class="staffPerm" value="manage_notifications"> Manage Notifications</label>
+
+  <button class="full" onclick="createStaffAdmin()">Send Invitation</button>
+  <p id="staffMessage" class="message"></p>
+
+  <hr>
+  <h3>Existing Staff Admins</h3>
+  <div id="staffList">Loading...</div>
+  <button class="full" onclick="loadStaffAdmins()">Refresh Staff List</button>
+ `;
+
+ await loadStaffAdmins();
+}
+
+async function createStaffAdmin(){
+ if(currentAdminType!=='main_admin'){
+  message('staffMessage','Main Admin access required.');
+  return;
+ }
+
+ const full_name=document.getElementById('staffName').value.trim();
+ const email=document.getElementById('staffEmail').value.trim();
+
+ if(!full_name||!email){
+  message('staffMessage','Enter name and email.');
+  return;
+ }
+
+ const permissions={};
+
+ document.querySelectorAll('.staffPerm').forEach(box=>{
+  permissions[box.value]=box.checked;
+ });
+
+ message('staffMessage','Sending invitation...');
+
+ const {data,error}=await db.functions.invoke(
+  'staff-admin-manager',
+  {body:{full_name,email,permissions}}
+ );
+
+ if(error){
+  message('staffMessage','Invitation error: '+error.message);
+  return;
+ }
+
+ if(!data?.success){
+  message('staffMessage',data?.error||'Invitation failed.');
+  return;
+ }
+
+ message('staffMessage','Invitation sent successfully!');
+ document.getElementById('staffName').value='';
+ document.getElementById('staffEmail').value='';
+
+ document.querySelectorAll('.staffPerm').forEach(box=>{
+  box.checked=false;
+ });
+
+ await loadStaffAdmins();
+}
+
+async function loadStaffAdmins(){
+ const list=document.getElementById('staffList');
+ if(!list)return;
+
+ list.textContent='Loading...';
+
+ const {data,error}=await db
+  .from('store_admins')
+  .select('user_id,permissions,is_active')
+  .eq('admin_type','staff_admin');
+
+ if(error){
+  list.textContent='Error: '+error.message;
+  return;
+ }
+
+ if(!data||!data.length){
+  list.textContent='No Staff Admin found.';
+  return;
+ }
+
+ list.replaceChildren();
+
+ data.forEach((staff,index)=>{
+  const item=document.createElement('div');
+  item.className='staff-card';
+
+  const heading=document.createElement('h4');
+  heading.textContent='Staff Admin '+(index+1);
+  item.appendChild(heading);
+
+  const id=document.createElement('p');
+  id.textContent='User ID: '+staff.user_id;
+  item.appendChild(id);
+
+  const activeLabel=document.createElement('label');
+  const activeBox=document.createElement('input');
+  activeBox.type='checkbox';
+  activeBox.checked=staff.is_active;
+  activeLabel.append(activeBox,' Account Active');
+  item.appendChild(activeLabel);
+
+  const permissions=[
+   ['manage_products','Manage Products'],
+   ['manage_orders','Manage Orders'],
+   ['manage_customers','Manage Customers'],
+   ['manage_reviews','Manage Reviews'],
+   ['manage_notifications','Manage Notifications']
+  ];
+
+  permissions.forEach(([key,label])=>{
+   const line=document.createElement('label');
+   line.className='permission';
+
+   const box=document.createElement('input');
+   box.type='checkbox';
+   box.checked=staff.permissions?.[key]===true;
+   box.dataset.permission=key;
+
+   line.append(box,' '+label);
+   item.appendChild(line);
+  });
+
+  const save=document.createElement('button');
+  save.textContent='Save Changes';
+
+  save.onclick=async()=>{
+   const newPermissions={};
+
+   item.querySelectorAll('[data-permission]').forEach(box=>{
+    newPermissions[box.dataset.permission]=box.checked;
+   });
+
+   save.disabled=true;
+   save.textContent='Saving...';
+
+   const {error}=await db
+    .from('store_admins')
+    .update({
+     permissions:newPermissions,
+     is_active:activeBox.checked
+    })
+    .eq('user_id',staff.user_id)
+    .eq('admin_type','staff_admin');
+
+   if(error){
+    alert('Save failed: '+error.message);
+   }else{
+    alert('Staff Admin updated successfully.');
+    await loadStaffAdmins();
+   }
+
+   save.disabled=false;
+   save.textContent='Save Changes';
+  };
+
+  item.appendChild(save);
+  list.appendChild(item);
+ });
+}
+
+/* AUTH EVENTS */
+
 db.auth.onAuthStateChange((event,session)=>{
  currentUser=session?.user||null;
 
- setTimeout(()=>{
-  updateAccount();
- },0);
+ if(event==='PASSWORD_RECOVERY'){
+  showRecoveryForm();
+  return;
+ }
+
+ if(event==='SIGNED_OUT'){
+  passwordRecoveryMode=false;
+  hide('passwordUpdateBox');
+  hide('mainAdminDashboard');
+  hide('staffDashboard');
+ }
+
+ if(!passwordRecoveryMode){
+  setTimeout(()=>{
+   updateAccount();
+  },0);
+ }
 });
 
-async function startApp(){
- await updateAccount();
- await loadProducts();
- showCart();
-}
-
-startApp();
-</script>
-<!-- MAIN ADMIN DASHBOARD -->
-<section id="mainAdminDashboard" style="display:none;padding:15px;">
-  <h2>👑 Main Admin Dashboard</h2>
-  <p>Bangladesh Store KSA</p>
-  <div id="adminAccessMessage">Loading Admin Access...</div>
-  <div id="staffAdminArea"></div>
-</section>
- <script>
-async function loadMainAdminDashboard() {
-  const dashboard = document.getElementById('mainAdminDashboard');
-  const message = document.getElementById('adminAccessMessage');
-
-  const { data: { user } } = await db.auth.getUser();
-
-  if (!user) {
-    dashboard.style.display = 'none';
-    return;
-  }
-
-  const { data, error } = await db
-    .from('store_admins')
-    .select('admin_type, is_active')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  if (error) {
-    message.textContent = 'Admin access check failed.';
-    return;
-  }
-
-  if (data && data.admin_type === 'main_admin' && data.is_active) {
-    dashboard.style.display = 'block';
-    message.textContent = 'Welcome, Main Admin!';
-  } else {
-    dashboard.style.display = 'none';
-  }
-}
- </script>
- <script>
-db.auth.onAuthStateChange(() => {
-  setTimeout(() => loadMainAdminDashboard(), 0);
-});
-
-loadMainAdminDashboard();
- </script>
- <script>
-async function showStaffAdminTools() {
-  const area = document.getElementById('staffAdminArea');
-
-  area.innerHTML = `
-    <hr>
-    <h3>Staff Admin Management</h3>
-
-    <h4>Create New Staff Admin</h4>
-    <input id="staffName" placeholder="Staff Admin Name">
-    <input id="staffEmail" type="email" placeholder="Staff Admin Email">
-
-    <p>Select Permissions:</p>
-    <label><input type="checkbox" class="staffPerm" value="manage_products"> Manage Products</label><br>
-    <label><input type="checkbox" class="staffPerm" value="manage_orders"> Manage Orders</label><br>
-    <label><input type="checkbox" class="staffPerm" value="manage_customers"> Manage Customers</label><br>
-    <label><input type="checkbox" class="staffPerm" value="manage_reviews"> Manage Reviews</label><br>
-    <label><input type="checkbox" class="staffPerm" value="manage_notifications"> Manage Notifications</label><br>
-
-    <button onclick="createStaffAdmin()">Send Invitation</button>
-    <p id="staffMessage"></p>
-
-    <hr>
-    <h4>Existing Staff Admins</h4>
-    <div id="staffList">Loading...</div>
-    <button onclick="loadStaffAdmins()">Refresh Staff List</button>
-  `;
-
-  await loadStaffAdmins();
-}
-
-async function createStaffAdmin() {
-  const full_name = document.getElementById('staffName').value.trim();
-  const email = document.getElementById('staffEmail').value.trim();
-
-  const permissions = {};
-  document.querySelectorAll('.staffPerm').forEach(box => {
-    permissions[box.value] = box.checked;
-  });
-
-  const message = document.getElementById('staffMessage');
-
-  if (!full_name || !email) {
-    message.textContent = 'Enter name and email.';
-    return;
-  }
-
-  message.textContent = 'Sending invitation...';
-
-  const { data, error } = await db.functions.invoke(
-    'staff-admin-manager',
-    { body: { full_name, email, permissions } }
-  );
-
-  if (error || !data?.success) {
-    message.textContent = data?.error || error?.message || 'Invitation failed.';
-    return;
-  }
-
-  message.textContent = 'Invitation sent successfully!';
-  document.getElementById('staffName').value = '';
-  document.getElementById('staffEmail').value = '';
-
-  await loadStaffAdmins();
-}
-
-async function loadStaffAdmins() {
-  const list = document.getElementById('staffList');
-  if (!list) return;
-
-  list.textContent = 'Loading...';
-
-  const { data, error } = await db
-    .from('store_admins')
-    .select('user_id, permissions, is_active')
-    .eq('admin_type', 'staff_admin');
-
-  if (error) {
-    list.textContent = 'Error: ' + error.message;
-    return;
-  }
-
-  if (!data || data.length === 0) {
-    list.textContent = 'No Staff Admin found.';
-    return;
-  }
-
-  list.innerHTML = '';
-
-  data.forEach((staff, index) => {
-    const item = document.createElement('div');
-    item.style.border = '1px solid #ccc';
-    item.style.padding = '10px';
-    item.style.margin = '10px 0';
-
-    const heading = document.createElement('h4');
-    heading.textContent = 'Staff Admin ' + (index + 1);
-    item.appendChild(heading);
-
-    const id = document.createElement('p');
-    id.textContent = 'User ID: ' + staff.user_id;
-    item.appendChild(id);
-
-    const active = document.createElement('label');
-    const activeBox = document.createElement('input');
-    activeBox.type = 'checkbox';
-    activeBox.checked = staff.is_active;
-    active.append(activeBox, ' Account Active');
-    item.appendChild(active);
-
-    const permissions = [
-      ['manage_products', 'Manage Products'],
-      ['manage_orders', 'Manage Orders'],
-      ['manage_customers', 'Manage Customers'],
-      ['manage_reviews', 'Manage Reviews'],
-      ['manage_notifications', 'Manage Notifications']
-    ];
-
-    permissions.forEach(([key, label]) => {
-      const line = document.createElement('div');
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.checked = staff.permissions?.[key] === true;
-      checkbox.dataset.permission = key;
-
-      line.append(checkbox, ' ' + label);
-      item.appendChild(line);
-    });
-
-    const save = document.createElement('button');
-    save.textContent = 'Save Changes';
-
-    save.onclick = async () => {
-      const newPermissions = {};
-
-      item.querySelectorAll('[data-permission]').forEach(box => {
-        newPermissions[box.dataset.permission] = box.checked;
-      });
-
-      save.disabled = true;
-      save.textContent = 'Saving...';
-
-      const { error } = await db
-        .from('store_admins')
-        .update({
-          permissions: newPermissions,
-          is_active: activeBox.checked
-        })
-        .eq('user_id', staff.user_id)
-        .eq('admin_type', 'staff_admin');
-
-      if (error) {
-        alert('Save failed: ' + error.message);
-      } else {
-        alert('Staff Admin updated successfully.');
-        await loadStaffAdmins();
-      }
-
-      save.disabled = false;
-      save.textContent = 'Save Changes';
-    };
-
-    item.appendChild(save);
-    list.appendChild(item);
-  });
-}
-
-const previousAdminLoader = loadMainAdminDashboard;
-
-loadMainAdminDashboard = async function() {
-  await previousAdminLoader();
-
-  const dashboard = document.getElementById('mainAdminDashboard');
-
-  if (dashboard && dashboard.style.display !== 'none') {
-    await showStaffAdminTools();
-  }
-};
- </script>
- <!-- PASSWORD RECOVERY -->
-<section id="passwordRecoveryBox" style="padding:15px;margin:15px;border:1px solid #ccc;border-radius:10px;">
-  <h3>Forgot Password?</h3>
-  <p>Enter your email to receive a password reset link.</p>
-
-  <input id="recoveryEmail" type="email"
-    placeholder="Enter your email"
-    style="width:100%;padding:12px;margin-bottom:10px;">
-
-  <button onclick="sendPasswordReset()">
-    Send Reset Link
-  </button>
-
-  <div id="newPasswordArea" style="display:none;margin-top:15px;">
-    <h3>Create New Password</h3>
-    <input id="newPassword" type="password"
-      placeholder="Enter new password"
-      style="width:100%;padding:12px;">
-
-    <button onclick="saveNewPassword()">
-      Update Password
-    </button>
-  </div>
-
-  <p id="recoveryMessage"></p>
-</section>
-
-<script>
-async function sendPasswordReset() {
-  const email = document.getElementById('recoveryEmail').value.trim();
-  const message = document.getElementById('recoveryMessage');
-
-  if (!email) {
-    message.textContent = 'Please enter your email.';
-    return;
-  }
-
-  message.textContent = 'Sending reset link...';
-
-  const { error } = await db.auth.resetPasswordForEmail(email, {
-    redirectTo: 'https://bangladesh-store-ksa.vercel.app'
-  });
-
-  message.textContent = error
-    ? error.message
-    : 'Reset link sent. Check your email.';
-}
-
-async function saveNewPassword() {
-  const password = document.getElementById('newPassword').value;
-  const message = document.getElementById('recoveryMessage');
-
-  if (password.length < 8) {
-    message.textContent = 'Password must be at least 8 characters.';
-    return;
-  }
-
-  const { error } = await db.auth.updateUser({
-    password: password
-  });
-
-  message.textContent = error
-    ? error.message
-    : 'Password updated successfully. You can now login.';
-}
-
-db.auth.onAuthStateChange((event) => {
-  if (event === 'PASSWORD_RECOVERY') {
-    document.getElementById('newPasswordArea').style.display = 'block';
-    document.getElementById('recoveryMessage').textContent =
-      'Enter your new password below.';
-  }
-});
-</script>
- 
-</body>
-</html>
+/* 

@@ -124,15 +124,37 @@ async function logout(){
  await updateAccount();
 }
 
+
 async function updateAccount(){
- const {data}=await db.auth.getUser();
- const user=data.user;
+ const {data,error}=await db.auth.getUser();
+ const user=data?.user;
  const account=document.getElementById('account');
 
  document.getElementById('authForms').style.display=user?'none':'block';
  document.getElementById('logoutButton').style.display=user?'block':'none';
 
- account.textContent=user?'Logged in: '+user.email:'You are not logged in.';
+ if(!user){
+  account.textContent='You are not logged in.';
+  return;
+ }
+
+ const {data:profile,error:profileError}=await db
+  .from('profiles')
+  .select('full_name,phone,address')
+  .eq('id',user.id)
+  .single();
+
+ if(profileError){
+  account.textContent='Email: '+user.email+
+   '\nProfile details could not be loaded.';
+  return;
+ }
+
+ account.textContent=
+  'Email: '+user.email+
+  '\nName: '+(profile.full_name||'Not available')+
+  '\nPhone: '+(profile.phone||'Not available')+
+  '\nAddress: '+(profile.address||'Not available');
 }
 
 async function loadProducts(){
@@ -165,7 +187,7 @@ async function loadProducts(){
 
   row.append(info,price,add);
   area.append(row);
- });
+ 
 }
 
 function addToCart(id){

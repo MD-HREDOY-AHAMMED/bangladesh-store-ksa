@@ -95,7 +95,7 @@
    <div class="card"><div class="tablewrap"><table><thead><tr><th>Customer Name</th><th>Phone</th><th>Address</th><th>Action</th></tr></thead><tbody id="customerRows"></tbody></table></div></div>
    <div id="customerDetail" class="card hidden"></div>
   </section>
-
+  
   <section id="page-staff" class="page hidden">
    <div class="pagehead"><div><h1>Staff Admin Management</h1><p>Create staff accounts and manage their permissions</p></div><button class="secondary" onclick="loadStaff()">↻ Refresh</button></div>
    <div id="staffCreateCard" class="card hidden"><h3>＋ Create Staff Admin</h3>
@@ -148,7 +148,7 @@ async function updatePassword(){const p=$('newPass').value;if(p.length<8||p!==$(
 async function logout(){await db.auth.signOut();cart=[]}
 async function loadProfile(){const {data,error}=await db.from('profiles').select('id,full_name,phone,address,role').eq('id',currentUser.id).maybeSingle();if(error)throw error;profile=data||{full_name:currentUser.user_metadata?.full_name||'Account User',phone:currentUser.user_metadata?.phone||'',address:currentUser.user_metadata?.address||'',role:'customer'};const {data:a,error:ae}=await db.from('store_admins').select('admin_type,is_active,permissions').eq('user_id',currentUser.id).maybeSingle();if(ae)console.warn(ae.message);adminType=a?.is_active?a.admin_type:null;staffPermissions=a?.permissions||{}}
 function profileCard(){const name=profile?.full_name||'Name not available';const email=currentUser?.email||'Email unavailable';const role=adminType==='main_admin'?'Main Admin':adminType==='staff_admin'?'Staff Admin':'Customer';return `<div class="avatar">${esc(initials(name))}</div><div style="min-width:0;flex:1"><h2>${esc(name)}</h2><p>${esc(email)}</p><p>${esc(profile?.phone||'Phone not added')} · ${esc(role)}</p><span class="pill">${adminType?'Admin Account Active':'Customer Account'}</span></div>`}
-async function enterApp(){ $('authPage').classList.add('hidden');$('topLogout').classList.remove('hidden');$('topUser').textContent=currentUser.email||'';await loadProfile();if(adminType){$('appPage').classList.remove('hidden');$('customerStore').classList.add('hidden');$('roleBadge').textContent=adminType==='main_admin'?'MAIN ADMIN':'STAFF ADMIN';buildNavigation();$('adminHero').innerHTML=profileCard();$('accountDetails').innerHTML=`<div class="profilehero">${profileCard()}</div>${profileFields(profile)}`;await refreshDashboard();go('dashboard')}else{$('appPage').classList.add('hidden');$('customerStore').classList.remove('hidden');await loadProducts();renderStoreProducts();renderCart();await loadMyOrders()}}
+ async function enterApp(){ $('authPage').classList.add('hidden');$('topLogout').classList.remove('hidden');$('topUser').textContent=currentUser.email||'';await loadProfile();if(adminType){$('appPage').classList.remove('hidden');$('customerStore').classList.add('hidden');$('roleBadge').textContent=adminType==='main_admin'?'MAIN ADMIN':'STAFF ADMIN';buildNavigation();$('adminHero').innerHTML=profileCard();$('accountDetails').innerHTML=`<div class="profilehero">${profileCard()}</div>${profileFields(profile)}`;await refreshDashboard();go('dashboard')}else{$('appPage').classList.add('hidden');$('customerStore').classList.remove('hidden');await loadProducts();renderStoreProducts();renderCart();await loadMyOrders()}}
 function profileFields(p){return `<div class="fieldgrid"><div class="field"><small>Full Name</small><strong>${esc(p.full_name||'Not available')}</strong></div><div class="field"><small>Email</small><strong>${esc(currentUser.email||'Not available')}</strong></div><div class="field"><small>Phone</small><strong>${esc(p.phone||'Not available')}</strong></div><div class="field"><small>Account Role</small><strong>${esc(p.role||'customer')}</strong></div><div class="field" style="grid-column:1/-1"><small>Address</small><strong>${esc(p.address||'Not available')}</strong></div></div>`}
 function buildNavigation(){const hideStaff=adminType!=='main_admin';$('sidebar').querySelector('[data-page="staff"]').classList.toggle('hidden',hideStaff);$('sidebar').querySelector('[data-page="customers"]').classList.toggle('hidden',!can('manage_customers'));$('sidebar').querySelector('[data-page="products"]').classList.toggle('hidden',!can('manage_products'));$('sidebar').querySelector('[data-page="orders"]').classList.toggle('hidden',!can('manage_orders'));$('sidebar').querySelector('[data-page="reviews"]').classList.toggle('hidden',!can('manage_reviews'))}
 function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$('page-'+page)?.classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='products')loadProducts().then(renderProductRows);if(page==='orders')loadOrders();if(page==='customers')loadCustomers();if(page==='staff')loadStaff();if(page==='reviews')loadReviews()}
@@ -177,7 +177,34 @@ function addCart(id){const x=cart.find(i=>i.id===id);if(x)x.quantity++;else cart
 function renderCart(){let total=0;$('cartRows').innerHTML=cart.map(i=>{const p=products.find(x=>x.id===i.id);if(!p)return '';total+=Number(p.price_sar)*i.quantity;return `<div class="itemrow" style="justify-content:space-between;padding:8px 0"><span>${esc(p.name)} × ${i.quantity}</span><span><button class="small secondary" onclick="qty('${i.id}',-1)">−</button> <button class="small secondary" onclick="qty('${i.id}',1)">+</button></span></div>`}).join('')||'Your cart is empty.';$('cartTotal').textContent='Total: '+money(total)}
 function qty(id,n){const i=cart.find(x=>x.id===id);if(!i)return;i.quantity+=n;if(i.quantity<1)cart=cart.filter(x=>x.id!==id);renderCart()}
 async function placeOrder(){if(!currentUser)return alert('Please login first.');if(!cart.length)return alert('Cart is empty.');$('placeOrderBtn').disabled=true;const {data,error}=await db.rpc('place_store_order',{p_items:cart.map(i=>({product_id:i.id,quantity:i.quantity})),p_customer_note:$('customerNote').value.trim()||null});$('placeOrderBtn').disabled=false;if(error)return note('cartMsg','Order failed: '+error.message,true);cart=[];$('customerNote').value='';renderCart();note('cartMsg','Order placed successfully! Reference: '+data);await loadProducts();renderStoreProducts();loadMyOrders()}
-async function loadMyOrders(){const {data,error}=await db.from('orders').select('total_sar,status,created_at,order_items(product_name,quantity)').eq('customer_id',currentUser.id).order('created_at',{ascending:false}).limit(10);$('myOrders').innerHTML=error?esc(error.message):data?.length?data.map(o=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><strong>${esc(o.status)}</strong> · ${money(o.total_sar)}<div class="tiny muted">${new Date(o.created_at).toLocaleString()} · ${(o.order_items||[]).map(i=>esc(i.product_name)+' × '+i.quantity).join(', ')}</div></div>`).join(''):'No orders yet.'}
+async function loadMyOrders(){
+ const {data,error}=await db.from('orders').select('id,total_sar,status,created_at,order_items(product_name,quantity)').eq('customer_id',currentUser.id).order('created_at',{ascending:false}).limit(20);
+ if(error){$('myOrders').innerHTML=esc(error.message);return}
+ const {data:reviewRows,error:reviewError}=await db.from('reviews').select('order_id').eq('customer_id',currentUser.id);
+ if(reviewError){$('myOrders').innerHTML=esc(reviewError.message);return}
+ const reviewed=new Set((reviewRows||[]).map(r=>r.order_id));
+ $('myOrders').innerHTML=data?.length?data.map(o=>{
+  const itemText=(o.order_items||[]).map(i=>esc(i.product_name)+' × '+i.quantity).join(', ');
+  let reviewAction='';
+  if(o.status==='delivered'&&reviewed.has(o.id)) reviewAction='<div class="notice">✓ You have reviewed this order. Thank you!</div>';
+  else if(o.status==='delivered') reviewAction=`<div class="card" style="margin:12px 0 4px;padding:13px;background:#f8fbf9"><strong>⭐ Write a Review</strong><label for="reviewRating_${o.id}">Your Rating</label><select id="reviewRating_${o.id}"><option value="5">★★★★★ — 5 stars</option><option value="4">★★★★ — 4 stars</option><option value="3">★★★ — 3 stars</option><option value="2">★★ — 2 stars</option><option value="1">★ — 1 star</option></select><label for="reviewComment_${o.id}">Your Comment (Optional)</label><textarea id="reviewComment_${o.id}" placeholder="Share your experience..."></textarea><button class="small" id="reviewBtn_${o.id}" onclick="submitCustomerReview('${o.id}')">Submit Review</button><div id="reviewMsg_${o.id}"></div></div>`;
+  else reviewAction='<div class="tiny muted" style="margin-top:8px">Review will be available after this order is delivered.</div>';
+  return `<div style="padding:12px 0;border-bottom:1px solid var(--line)"><strong>${esc(o.status.replaceAll('_',' '))}</strong> · ${money(o.total_sar)}<div class="tiny muted">${new Date(o.created_at).toLocaleString()} · ${itemText}</div>${reviewAction}</div>`;
+ }).join(''):'No orders yet.';
+}
+async function submitCustomerReview(orderId){
+ const rating=Number($('reviewRating_'+orderId)?.value||0);
+ const comment=$('reviewComment_'+orderId)?.value.trim()||null;
+ const msgId='reviewMsg_'+orderId,btn=$('reviewBtn_'+orderId);
+ if(!currentUser)return note(msgId,'Please log in again.',true);
+ if(!Number.isInteger(rating)||rating<1||rating>5)return note(msgId,'Please select a rating from 1 to 5.',true);
+ if(btn)btn.disabled=true;
+ const {error}=await db.from('reviews').insert({order_id:orderId,customer_id:currentUser.id,rating,comment});
+ if(btn)btn.disabled=false;
+ if(error){note(msgId,error.code==='23505'?'You have already reviewed this order.':error.message,true);return}
+ note(msgId,'Thank you! Your review was submitted successfully.');
+ await loadMyOrders();
+}
 async function handleSession(session){currentUser=session?.user||null;if(!currentUser){profile=null;adminType=null;$('authPage').classList.remove('hidden');$('appPage').classList.add('hidden');$('customerStore').classList.add('hidden');$('topLogout').classList.add('hidden');$('topUser').textContent='';return}try{await enterApp()}catch(e){console.error(e);showAuthMessage('Could not load account: '+e.message,true)}}
 db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){$('authPage').classList.remove('hidden');$('recoveryBox').classList.add('hidden');$('newPassBox').classList.remove('hidden')}setTimeout(()=>handleSession(session),0)});
 (async()=>{const {data}=await db.auth.getSession();if(data.session)await handleSession(data.session);else handleSession(null)})();

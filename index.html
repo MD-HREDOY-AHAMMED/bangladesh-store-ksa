@@ -778,4 +778,22 @@ db.auth.onAuthStateChange((event,session)=>{
  }
 });
 
-/* 
+/* START APP */
+
+async function startApp(){
+  try {
+    await loadProducts();
+    showCart();
+    await updateAccount();
+  } catch(error) {
+    console.error('App startup error:', error);
+    message('products','App error: '+error.message);
+  }
+}
+
+startApp();
+
+</script>
+
+</body>
+</html>

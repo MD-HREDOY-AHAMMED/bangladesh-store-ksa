@@ -8,12 +8,15 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#f4f7f5;color:#222}
-header{background:#087443;color:white;text-align:center;padding:24px 12px}
+header{background:#087443;color:white;text-align:center;padding:22px 12px}
 main{max-width:600px;margin:auto;padding:16px}
 .card{background:white;padding:18px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #0001}
-.product{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #eee;padding:14px 0}
+.product{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eee;padding:14px 0}
 .price{color:#087443;font-weight:bold;white-space:nowrap}
-#products{min-height:50px}
+button{border:0;background:#087443;color:white;padding:10px 13px;border-radius:7px}
+.cart-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #eee}
+.cart-row button{padding:7px 11px}
+.total{font-size:20px;font-weight:bold;color:#087443;margin-top:16px}
 </style>
 </head>
 <body>
@@ -26,9 +29,17 @@ main{max-width:600px;margin:auto;padding:16px}
 <h3>Welcome to Our Store</h3>
 <p>Fresh groceries at affordable prices.</p>
 </section>
+
 <section class="card">
 <h3>Our Products</h3>
 <div id="products">Loading products...</div>
+</section>
+
+<section class="card">
+<h3>🛒 My Shopping Cart</h3>
+<div id="cart">Your cart is empty.</div>
+<div class="total" id="total">Total: 0.00 SAR</div>
+<p id="cartMessage">Add products to your cart.</p>
 </section>
 </main>
 <footer style="text-align:center;padding:20px;color:#777">
@@ -40,33 +51,39 @@ main{max-width:600px;margin:auto;padding:16px}
 const SUPABASE_URL = 'https://dbinmtkpdzumiowpfldq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_tu4B_lQGSbPpNKjhkxASlg_n6ZEP1zI';
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let products = [];
+let cart = [];
+
+function money(value) {
+  return Number(value).toFixed(2) + ' SAR';
+}
 
 async function loadProducts() {
   const area = document.getElementById('products');
-  const { data, error } = await db
+  area.textContent = 'Loading products...';
+
+  const {data, error} = await db
     .from('products')
-    .select('name, category, unit, price_sar')
+    .select('id,name,category,unit,price_sar')
     .eq('is_available', true)
     .order('name');
 
-  area.replaceChildren();
-
   if (error) {
-    area.textContent = 'Products could not be loaded. Please try again.';
+    area.textContent = 'Products could not be loaded.';
     console.error(error);
     return;
   }
 
-  if (!data || data.length === 0) {
-    area.textContent = 'No products available yet.';
+  products = data || [];
+  area.replaceChildren();
+
+  if (products.length === 0) {
+    area.textContent = 'No products available.';
     return;
   }
 
-  data.forEach(product => {
+  products.forEach(product => {
     const row = document.createElement('div');
     row.className = 'product';
 
@@ -75,21 +92,96 @@ async function loadProducts() {
     name.textContent = product.name;
 
     const details = document.createElement('div');
-    details.textContent =
-      (product.category || '') + ' · ' + (product.unit || '');
-
-    info.append(name, details);
+    details.textContent = (product.category || '') + ' · ' +
+      (product.unit || '');
 
     const price = document.createElement('div');
     price.className = 'price';
-    price.textContent = Number(product.price_sar).toFixed(2) + ' SAR';
+    price.textContent = money(product.price_sar);
 
-    row.append(info, price);
+    const add = document.createElement('button');
+    add.textContent = 'Add +';
+    add.onclick = () => addToCart(product.id);
+
+    info.append(name, details);
+    row.append(info, price, add);
     area.append(row);
   });
 }
 
+function addToCart(id) {
+  const item = cart.find(x => x.id === id);
+
+  if (item) {
+    item.quantity++;
+  } else {
+    cart.push({id, quantity: 1});
+  }
+
+  showCart();
+}
+
+function changeQuantity(id, amount) {
+  const item = cart.find(x => x.id === id);
+  if (!item) return;
+
+  item.quantity += amount;
+
+  if (item.quantity <= 0) {
+    cart = cart.filter(x => x.id !== id);
+  }
+
+  showCart();
+}
+
+function showCart() {
+  const area = document.getElementById('cart');
+  area.replaceChildren();
+
+  if (cart.length === 0) {
+    area.textContent = 'Your cart is empty.';
+  }
+
+  let total = 0;
+
+  cart.forEach(item => {
+    const product = products.find(p => p.id === item.id);
+    if (!product) return;
+
+    const subtotal = Number(product.price_sar) * item.quantity;
+    total += subtotal;
+
+    const row = document.createElement('div');
+    row.className = 'cart-row';
+
+    const name = document.createElement('span');
+    name.textContent = product.name + ' × ' + item.quantity;
+
+    const controls = document.createElement('div');
+
+    const minus = document.createElement('button');
+    minus.textContent = '−';
+    minus.onclick = () => changeQuantity(item.id, -1);
+
+    const plus = document.createElement('button');
+    plus.textContent = '+';
+    plus.onclick = () => changeQuantity(item.id, 1);
+
+    controls.append(minus, plus);
+    row.append(name, controls);
+    area.append(row);
+  });
+
+  document.getElementById('total').textContent =
+    'Total: ' + money(total);
+
+  document.getElementById('cartMessage').textContent =
+    cart.length ? 'Your selected items are in the cart.' :
+    'Add products to your cart.';
+}
+
 loadProducts();
+showCart();
 </script>
 </body>
 </html>

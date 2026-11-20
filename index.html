@@ -1,89 +1,95 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#087443">
-  <title>Bangladesh Store KSA</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f4f7f5;
-      color: #222;
-    }
-    header {
-      background: #087443;
-      color: white;
-      padding: 22px 16px;
-      text-align: center;
-    }
-    header h2 { margin: 0 0 7px; }
-    header p { margin: 0; }
-    main { padding: 18px; max-width: 600px; margin: auto; }
-    .card {
-      background: white;
-      padding: 18px;
-      margin-bottom: 16px;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px #00000012;
-    }
-    input, button {
-      width: 100%;
-      padding: 13px;
-      margin-top: 10px;
-      border-radius: 8px;
-      font-size: 16px;
-    }
-    input { border: 1px solid #ccc; }
-    button {
-      border: none;
-      background: #087443;
-      color: white;
-      font-weight: bold;
-    }
-    .product {
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      border-bottom: 1px solid #eee;
-      padding: 12px 0;
-    }
-    .price { color: #087443; font-weight: bold; }
-    footer {
-      text-align: center;
-      padding: 20px;
-      color: #777;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#087443">
+<title>Bangladesh Store KSA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f4f7f5;color:#222}
+header{background:#087443;color:white;text-align:center;padding:24px 12px}
+main{max-width:600px;margin:auto;padding:16px}
+.card{background:white;padding:18px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #0001}
+.product{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #eee;padding:14px 0}
+.price{color:#087443;font-weight:bold;white-space:nowrap}
+#products{min-height:50px}
+</style>
 </head>
 <body>
-  <header>
-    <h2>🇧🇩 Bangladesh Store KSA</h2>
-    <p>Your Bangladeshi Grocery Shop in Saudi Arabia</p>
-  </header>
+<header>
+<h2>🇧🇩 Bangladesh Store KSA</h2>
+<p>Your Bangladeshi Grocery Shop in Saudi Arabia</p>
+</header>
+<main>
+<section class="card">
+<h3>Welcome to Our Store</h3>
+<p>Fresh groceries at affordable prices.</p>
+</section>
+<section class="card">
+<h3>Our Products</h3>
+<div id="products">Loading products...</div>
+</section>
+</main>
+<footer style="text-align:center;padding:20px;color:#777">
+© 2026 Bangladesh Store KSA
+</footer>
 
-  <main>
-    <section class="card">
-      <h3>Welcome to Our Store</h3>
-      <p>Fresh groceries at affordable prices.</p>
-    </section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://dbinmtkpdzumiowpfldq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_tu4B_lQGSbPpNKjhkxASlg_n6ZEP1zI';
 
-    <section class="card">
-      <h3>Customer Login</h3>
-      <input type="email" placeholder="Email address">
-      <input type="password" placeholder="Password">
-      <button type="button">Login</button>
-      <p>New customer? Registration coming soon.</p>
-    </section>
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-    <section class="card">
-      <h3>Our Products</h3>
-      <div id="products">Products will appear here.</div>
-    </section>
-  </main>
+async function loadProducts() {
+  const area = document.getElementById('products');
+  const { data, error } = await db
+    .from('products')
+    .select('name, category, unit, price_sar')
+    .eq('is_available', true)
+    .order('name');
 
-  <footer>© 2026 Bangladesh Store KSA</footer>
+  area.replaceChildren();
+
+  if (error) {
+    area.textContent = 'Products could not be loaded. Please try again.';
+    console.error(error);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    area.textContent = 'No products available yet.';
+    return;
+  }
+
+  data.forEach(product => {
+    const row = document.createElement('div');
+    row.className = 'product';
+
+    const info = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = product.name;
+
+    const details = document.createElement('div');
+    details.textContent =
+      (product.category || '') + ' · ' + (product.unit || '');
+
+    info.append(name, details);
+
+    const price = document.createElement('div');
+    price.className = 'price';
+    price.textContent = Number(product.price_sar).toFixed(2) + ' SAR';
+
+    row.append(info, price);
+    area.append(row);
+  });
+}
+
+loadProducts();
+</script>
 </body>
 </html>

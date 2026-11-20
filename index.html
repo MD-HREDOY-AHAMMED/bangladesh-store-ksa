@@ -53,7 +53,97 @@
   <button class="navbtn" data-page="staff" onclick="go('staff')">♟ Staff Admins</button>
   <button class="navbtn" data-page="reviews" onclick="go('reviews')">★ Reviews</button>
   <button class="navbtn" data-page="account" onclick="go('account')">⚙ My Account</button>
-  async function sendReset(){const email=$('recoveryEmail').value.trim();if(!email)return note('authMessage','Enter your email.',true);const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'});showAuthMessage(error?error.message:'Password reset link sent. Check your email.',!!error)}
+ </aside>
+ <main class="content">
+  <section id="page-dashboard" class="page">
+   <div class="pagehead"><div><h1>Dashboard Overview</h1><p>Your store at a glance</p></div><span class="pill" id="roleBadge">ADMIN</span></div>
+   <div id="adminHero" class="profilehero"></div>
+   <div class="stats">
+    <div class="stat"><div class="ico">📦</div><div class="num" id="statProducts">—</div><div class="lbl">Total Products</div></div>
+    <div class="stat"><div class="ico">🛒</div><div class="num" id="statOrders">—</div><div class="lbl">Total Orders</div></div>
+    <div class="stat"><div class="ico">👥</div><div class="num" id="statCustomers">—</div><div class="lbl">Total Customers</div></div>
+    <div class="stat"><div class="ico">🛡️</div><div class="num" id="statStaff">—</div><div class="lbl">Staff Admins</div></div>
+   </div>
+   <div class="grid2">
+    <div class="card"><h3>Recent Orders</h3><div id="recentOrders" class="muted tiny">Loading...</div></div>
+    <div class="card"><h3>Store Quick Actions</h3><div class="actions"><button onclick="go('products')">Manage Products</button><button class="secondary" onclick="go('orders')">View Orders</button><button class="secondary" onclick="go('staff')">Manage Staff</button></div></div>
+   </div>
+  </section>
+
+  <section id="page-products" class="page hidden">
+   <div class="pagehead"><div><h1>Product Management</h1><p>Add products, update prices and control stock</p></div><button onclick="newProduct()">＋ Add Product</button></div>
+   <div id="productFormCard" class="card hidden"><h3 id="productFormTitle">Add Product</h3>
+    <input type="hidden" id="productId">
+    <div class="formgrid">
+     <div><label>Product Name *</label><input id="pName"></div><div><label>Category</label><input id="pCategory"></div>
+     <div><label>Unit</label><input id="pUnit" placeholder="1 KG, 1 Liter"></div><div><label>Price (SAR) *</label><input id="pPrice" type="number" min="0" step="0.01"></div>
+     <div><label>Stock Quantity</label><input id="pStock" type="number" min="0" step="1"></div><div><label>Image URL</label><input id="pImage" type="url" placeholder="https://..."></div>
+     <div class="wide"><label class="check"><input id="pAvailable" type="checkbox" checked> Available for customers</label></div>
+    </div><div class="actions" style="margin-top:12px"><button onclick="saveProduct()">Save Product</button><button class="mutedbtn" onclick="closeProductForm()">Cancel</button></div><div id="productFormMsg"></div>
+   </div>
+   <div class="card"><div class="tablewrap"><table><thead><tr><th>Product</th><th>Category / Unit</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody id="productRows"><tr><td colspan="6">Loading...</td></tr></tbody></table></div></div>
+  </section>
+
+  <section id="page-orders" class="page hidden">
+   <div class="pagehead"><div><h1>Order Management</h1><p>Review customer orders and update delivery status</p></div><button class="secondary" onclick="loadOrders()">↻ Refresh</button></div>
+   <div class="card"><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Order</th><th>Total</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody id="orderRows"></tbody></table></div></div>
+   <div id="orderDetail" class="card hidden"></div>
+  </section>
+
+  <section id="page-customers" class="page hidden">
+   <div class="pagehead"><div><h1>Customer Management</h1><p>Customer names and contact details — no user IDs displayed</p></div><button class="secondary" onclick="loadCustomers()">↻ Refresh</button></div>
+   <div class="card"><div class="tablewrap"><table><thead><tr><th>Customer Name</th><th>Phone</th><th>Address</th><th>Action</th></tr></thead><tbody id="customerRows"></tbody></table></div></div>
+   <div id="customerDetail" class="card hidden"></div>
+  </section>
+
+  <section id="page-staff" class="page hidden">
+   <div class="pagehead"><div><h1>Staff Admin Management</h1><p>Create staff accounts and manage their permissions</p></div><button class="secondary" onclick="loadStaff()">↻ Refresh</button></div>
+   <div id="staffCreateCard" class="card hidden"><h3>＋ Create Staff Admin</h3>
+    <div class="formgrid"><div><label>Full Name *</label><input id="staffName" placeholder="Staff member name"></div><div><label>Email Address *</label><input id="staffEmail" type="email" placeholder="staff@example.com"></div></div>
+    <label>Assign Permissions</label><div class="permissiongrid" id="newStaffPermissions"></div>
+    <button style="margin-top:14px" onclick="createStaff()">Send Invitation</button><div id="staffCreateMsg"></div>
+   </div>
+   <div class="card"><h3>Staff Admin List</h3><p class="sectionhint">Select a staff member's name to open their full profile and permission settings.</p><div id="staffRows">Loading...</div></div>
+   <div id="staffDetail" class="card hidden"></div>
+  </section>
+
+  <section id="page-reviews" class="page hidden">
+   <div class="pagehead"><div><h1>Customer Reviews</h1><p>Read customer feedback</p></div><button class="secondary" onclick="loadReviews()">↻ Refresh</button></div>
+   <div class="card" id="reviewList">Loading...</div>
+  </section>
+
+  <section id="page-account" class="page hidden">
+   <div class="pagehead"><div><h1>My Account</h1><p>Your account information</p></div></div>
+   <div class="card" id="accountDetails"></div>
+  </section>
+ </main>
+</div>
+
+<div id="customerStore" class="wrap hidden">
+ <div class="pagehead"><div><h1>Our Products</h1><p>Bangladeshi groceries in Saudi Arabia</p></div></div>
+ <div class="card"><div id="storeProducts">Loading products...</div></div>
+ <div class="card"><h3>🛒 My Shopping Cart</h3><div id="cartRows">Your cart is empty.</div><h3 id="cartTotal">Total: 0.00 SAR</h3><label>Order Note (Optional)</label><textarea id="customerNote"></textarea><button onclick="placeOrder()" id="placeOrderBtn">Place Order</button><div id="cartMsg"></div></div>
+ <div class="card"><h3>My Recent Orders</h3><div id="myOrders">Loading...</div></div>
+</div>
+
+<script>
+const SUPABASE_URL='https://dbinmtkpdzumiowpfldq.supabase.co';
+const SUPABASE_KEY='sb_publishable_tu4B_lQGSbPpNKjhkxASlg_n6ZEP1zI';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null, profile=null, adminType=null, staffPermissions={}, products=[], cart=[], orders=[], staffList=[], customers=[];
+const PERMS={manage_products:'Manage Products',manage_orders:'Manage Orders',manage_customers:'Manage Customers',manage_reviews:'Manage Reviews',manage_notifications:'Manage Notifications'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>Number(n||0).toFixed(2)+' SAR';
+function note(id,text,bad=false){const e=$(id);if(e){e.className='notice'+(bad?' error':'');e.textContent=text;e.classList.remove('hidden')}}
+function initials(name){return (name||'U').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
+function can(permission){return adminType==='main_admin'||(adminType==='staff_admin'&&staffPermissions[permission]===true)}
+function authMode(mode){$('loginForm').classList.toggle('hidden',mode!=='login');$('registerForm').classList.toggle('hidden',mode!=='register');$('loginTab').className=mode==='login'?'':'secondary';$('registerTab').className=mode==='register'?'':'secondary';$('recoveryBox').classList.add('hidden')}
+function showAuthMessage(text,bad=false){note('authMessage',text,bad)}
+async function login(){const email=$('loginEmail').value.trim(),password=$('loginPassword').value;if(!email||!password)return showAuthMessage('Enter email and password.',true);showAuthMessage('Logging in...');const {error}=await db.auth.signInWithPassword({email,password});if(error)showAuthMessage(error.message,true)}
+async function register(){const full_name=$('regName').value.trim(),phone=$('regPhone').value.trim(),address=$('regAddress').value.trim(),email=$('regEmail').value.trim(),password=$('regPassword').value;if(!full_name||!phone||!address||!email||password.length<6)return showAuthMessage('Please complete all fields. Password must be at least 6 characters.',true);showAuthMessage('Creating account...');const {error}=await db.auth.signUp({email,password,options:{data:{full_name,phone,address}}});if(error)showAuthMessage(error.message,true);else showAuthMessage('Registration submitted. Check your email if confirmation is enabled.')}
+async function forgotPassword(){$('recoveryBox').classList.remove('hidden');$('recoveryEmail').value=$('loginEmail').value}
+async function sendReset(){const email=$('recoveryEmail').value.trim();if(!email)return note('authMessage','Enter your email.',true);const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'});showAuthMessage(error?error.message:'Password reset link sent. Check your email.',!!error)}
 async function updatePassword(){const p=$('newPass').value;if(p.length<8||p!==$('newPass2').value)return note('authMessage','Passwords must match and be at least 8 characters.',true);const {error}=await db.auth.updateUser({password:p});if(error)return note('authMessage',error.message,true);alert('Password updated. Please log in again.');await logout()}
 async function logout(){await db.auth.signOut();cart=[]}
 async function loadProfile(){const {data,error}=await db.from('profiles').select('id,full_name,phone,address,role').eq('id',currentUser.id).maybeSingle();if(error)throw error;profile=data||{full_name:currentUser.user_metadata?.full_name||'Account User',phone:currentUser.user_metadata?.phone||'',address:currentUser.user_metadata?.address||'',role:'customer'};const {data:a,error:ae}=await db.from('store_admins').select('admin_type,is_active,permissions').eq('user_id',currentUser.id).maybeSingle();if(ae)console.warn(ae.message);adminType=a?.is_active?a.admin_type:null;staffPermissions=a?.permissions||{}}
@@ -71,7 +161,7 @@ function closeProductForm(){$('productFormCard').classList.add('hidden')}
 async function saveProduct(){if(!can('manage_products'))return;const name=$('pName').value.trim(),price=Number($('pPrice').value);if(!name||!Number.isFinite(price)||price<0)return note('productFormMsg','Enter a product name and valid price.',true);const row={name,category:$('pCategory').value.trim(),unit:$('pUnit').value.trim(),price_sar:price,stock_quantity:Math.max(0,Number($('pStock').value)||0),image_url:$('pImage').value.trim()||null,is_available:$('pAvailable').checked};const id=$('productId').value;const {error}=id?await db.from('products').update(row).eq('id',id):await db.from('products').insert(row);if(error)return note('productFormMsg',error.message,true);note('productFormMsg','Product saved successfully.');await loadProducts();renderProductRows();refreshDashboard();setTimeout(closeProductForm,700)}
 async function deleteProduct(id){const p=products.find(x=>x.id===id);if(!confirm(`Delete "${p?.name||'this product'}"?`))return;const {error}=await db.from('products').delete().eq('id',id);if(error)return alert('Delete failed: '+error.message);await loadProducts();renderProductRows();refreshDashboard()}
 async function loadOrders(){if(!can('manage_orders'))return $('orderRows').innerHTML='<tr><td colspan="6">Permission required.</td></tr>';const {data,error}=await db.from('orders').select('id,customer_id,customer_name,customer_phone,delivery_address,status,total_sar,customer_note,created_at,updated_at,order_items(id,product_name,quantity,unit_price_sar)').order('created_at',{ascending:false});if(error){$('orderRows').innerHTML=`<tr><td colspan="6">${esc(error.message)}</td></tr>`;return}orders=data||[];$('orderRows').innerHTML=orders.map(o=>`<tr><td><strong>${esc(o.customer_name||'Customer')}</strong><br><small>${esc(o.customer_phone||'')}</small></td><td><button class="clickname" onclick="showOrder('${o.id}')">View details</button></td><td>${money(o.total_sar)}</td><td><span class="pill">${esc(o.status)}</span></td><td>${new Date(o.created_at).toLocaleDateString()}</td><td><select aria-label="Order status" onchange="changeOrderStatus('${o.id}',this.value)">${['new','confirmed','preparing','out_for_delivery','delivered','cancelled'].map(s=>`<option value="${s}" ${s===o.status?'selected':''}>${s.replaceAll('_',' ')}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="6">No orders yet.</td></tr>';$('orderDetail').classList.add('hidden')}
- function showOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;$('orderDetail').classList.remove('hidden');$('orderDetail').innerHTML=`<div class="detailhead"><h3>Order Details</h3><button class="small backbtn" onclick="$('orderDetail').classList.add('hidden')">Close</button></div><div class="fieldgrid"><div class="field"><small>Customer</small><strong>${esc(o.customer_name)}</strong></div><div class="field"><small>Phone</small><strong>${esc(o.customer_phone)}</strong></div><div class="field" style="grid-column:1/-1"><small>Delivery Address</small><strong>${esc(o.delivery_address)}</strong></div><div class="field"><small>Order Status</small><strong>${esc(o.status)}</strong></div><div class="field"><small>Total</small><strong>${money(o.total_sar)}</strong></div><div class="field" style="grid-column:1/-1"><small>Customer Note</small><strong>${esc(o.customer_note||'No note')}</strong></div></div><h3 style="margin-top:18px">Order Items</h3>${(o.order_items||[]).map(i=>`<div class="itemrow" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(i.product_name)} × ${i.quantity}</span><strong>${money(Number(i.unit_price_sar)*Number(i.quantity))}</strong></div>`).join('')||'No item details'}`}
+function showOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;$('orderDetail').classList.remove('hidden');$('orderDetail').innerHTML=`<div class="detailhead"><h3>Order Details</h3><button class="small backbtn" onclick="$('orderDetail').classList.add('hidden')">Close</button></div><div class="fieldgrid"><div class="field"><small>Customer</small><strong>${esc(o.customer_name)}</strong></div><div class="field"><small>Phone</small><strong>${esc(o.customer_phone)}</strong></div><div class="field" style="grid-column:1/-1"><small>Delivery Address</small><strong>${esc(o.delivery_address)}</strong></div><div class="field"><small>Order Status</small><strong>${esc(o.status)}</strong></div><div class="field"><small>Total</small><strong>${money(o.total_sar)}</strong></div><div class="field" style="grid-column:1/-1"><small>Customer Note</small><strong>${esc(o.customer_note||'No note')}</strong></div></div><h3 style="margin-top:18px">Order Items</h3>${(o.order_items||[]).map(i=>`<div class="itemrow" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(i.product_name)} × ${i.quantity}</span><strong>${money(Number(i.unit_price_sar)*Number(i.quantity))}</strong></div>`).join('')||'No item details'}`}
 async function changeOrderStatus(id,status){const {error}=await db.from('orders').update({status,updated_at:new Date().toISOString()}).eq('id',id);if(error){alert('Could not update order: '+error.message);loadOrders()}else{await loadOrders();refreshDashboard()}}
 async function loadCustomers(){if(!can('manage_customers'))return $('customerRows').innerHTML='<tr><td colspan="4">Permission required.</td></tr>';const {data,error}=await db.from('profiles').select('id,full_name,phone,address,role').eq('role','customer').order('full_name');if(error){$('customerRows').innerHTML=`<tr><td colspan="4">${esc(error.message)}</td></tr>`;return}customers=data||[];$('customerRows').innerHTML=customers.map(c=>`<tr><td><button class="clickname" onclick="showCustomer('${c.id}')">${esc(c.full_name||'Name not provided')}</button></td><td>${esc(c.phone||'—')}</td><td>${esc(c.address||'—')}</td><td><button class="small secondary" onclick="showCustomer('${c.id}')">View Details</button></td></tr>`).join('')||'<tr><td colspan="4">No customers found.</td></tr>';$('customerDetail').classList.add('hidden')}
 async function showCustomer(id){const c=customers.find(x=>x.id===id);if(!c)return;const {data:os,error}=await db.from('orders').select('total_sar,status,created_at,order_items(product_name,quantity)').eq('customer_id',id).order('created_at',{ascending:false});$('customerDetail').classList.remove('hidden');$('customerDetail').innerHTML=`<div class="detailhead"><h3>${esc(c.full_name||'Customer Details')}</h3><button class="small backbtn" onclick="$('customerDetail').classList.add('hidden')">Close</button></div>${profileFields({...c,role:'customer'})}<h3 style="margin-top:18px">Order History</h3>${error?esc(error.message):(os?.length?os.map(o=>`<div class="itemrow" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span>${new Date(o.created_at).toLocaleDateString()} · ${esc(o.status)}<br><small class="muted">${(o.order_items||[]).map(i=>esc(i.product_name)+' × '+i.quantity).join(', ')}</small></span><strong>${money(o.total_sar)}</strong></div>`).join(''):'No orders found.')}`}
@@ -81,7 +171,7 @@ async function loadStaff(){if(adminType!=='main_admin')return $('staffRows').tex
 async function createStaff(){if(adminType!=='main_admin')return;const full_name=$('staffName').value.trim(),email=$('staffEmail').value.trim();if(!full_name||!email)return note('staffCreateMsg','Enter staff name and email.',true);note('staffCreateMsg','Sending invitation...');const {data,error}=await db.functions.invoke('staff-admin-manager',{body:{full_name,email,permissions:readPermissions('new')}});if(error)return note('staffCreateMsg','Invitation failed: '+error.message,true);if(!data?.success)return note('staffCreateMsg',data?.error||'Invitation failed.',true);note('staffCreateMsg','Invitation sent successfully.');$('staffName').value='';$('staffEmail').value='';await loadStaff()}
 function showStaff(id){const s=staffList.find(x=>x.user_id===id);if(!s)return;const p=s.profiles||{},name=p.full_name||'Name not provided';$('staffDetail').classList.remove('hidden');$('staffDetail').innerHTML=`<div class="detailhead"><div><h3>${esc(name)}</h3><p class="muted tiny">Staff Admin Profile & Permissions</p></div><button class="small backbtn" onclick="$('staffDetail').classList.add('hidden')">Close</button></div><div class="fieldgrid"><div class="field"><small>Full Name</small><strong>${esc(name)}</strong></div><div class="field"><small>Phone</small><strong>${esc(p.phone||'Not provided')}</strong></div><div class="field" style="grid-column:1/-1"><small>Address</small><strong>${esc(p.address||'Not provided')}</strong></div><div class="field"><small>Account Status</small><strong>${s.is_active?'Active':'Inactive'}</strong></div><div class="field"><small>Role</small><strong>Staff Admin</strong></div></div><h3 style="margin-top:18px">Manage Permissions</h3><div class="permissiongrid">${Object.entries(PERMS).map(([k,v])=>`<label class="check"><input type="checkbox" id="edit_${k}" ${s.permissions?.[k]===true?'checked':''}> ${v}</label>`).join('')}</div><label class="check" style="margin-top:12px"><input id="staffActive" type="checkbox" ${s.is_active?'checked':''}> Account Active</label><button style="margin-top:14px" onclick="saveStaff('${id}')">Save Staff Changes</button>`}
 async function saveStaff(id){const {error}=await db.from('store_admins').update({permissions:readPermissions('edit'),is_active:$('staffActive').checked}).eq('user_id',id).eq('admin_type','staff_admin');if(error)return alert('Save failed: '+error.message);alert('Staff Admin updated successfully.');await loadStaff()}
- async function loadReviews(){if(!can('manage_reviews'))return $('reviewList').textContent='Permission required.';const {data,error}=await db.from('reviews').select('rating,comment,created_at,customer_id,profiles(full_name)').order('created_at',{ascending:false});if(error){$('reviewList').textContent=error.message;return}$('reviewList').innerHTML=data?.length?data.map(r=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><strong>${esc(r.profiles?.full_name||'Customer')}</strong> <span style="color:#d99b22">${'★'.repeat(Number(r.rating)||0)}</span><p style="margin:7px 0">${esc(r.comment||'No comment')}</p><small class="muted">${new Date(r.created_at).toLocaleDateString()}</small></div>`).join(''):'No reviews yet'}
+async function loadReviews(){if(!can('manage_reviews'))return $('reviewList').textContent='Permission required.';const {data,error}=await db.from('reviews').select('rating,comment,created_at,customer_id,profiles(full_name)').order('created_at',{ascending:false});if(error){$('reviewList').textContent=error.message;return}$('reviewList').innerHTML=data?.length?data.map(r=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><strong>${esc(r.profiles?.full_name||'Customer')}</strong> <span style="color:#d99b22">${'★'.repeat(Number(r.rating)||0)}</span><p style="margin:7px 0">${esc(r.comment||'No comment')}</p><small class="muted">${new Date(r.created_at).toLocaleDateString()}</small></div>`).join(''):'No reviews yet'}
 function renderStoreProducts(){$('storeProducts').innerHTML=products.filter(p=>p.is_available).map(p=>`<div class="itemrow" style="justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)"><div><strong>${esc(p.name)}</strong><div class="tiny muted">${esc(p.category||'')} · ${esc(p.unit||'')}</div><strong style="color:var(--green)">${money(p.price_sar)}</strong></div><button class="small" onclick="addCart('${p.id}')">Add +</button></div>`).join('')||'No products available.'}
 function addCart(id){const x=cart.find(i=>i.id===id);if(x)x.quantity++;else cart.push({id,quantity:1});renderCart()}
 function renderCart(){let total=0;$('cartRows').innerHTML=cart.map(i=>{const p=products.find(x=>x.id===i.id);if(!p)return '';total+=Number(p.price_sar)*i.quantity;return `<div class="itemrow" style="justify-content:space-between;padding:8px 0"><span>${esc(p.name)} × ${i.quantity}</span><span><button class="small secondary" onclick="qty('${i.id}',-1)">−</button> <button class="small secondary" onclick="qty('${i.id}',1)">+</button></span></div>`}).join('')||'Your cart is empty.';$('cartTotal').textContent='Total: '+money(total)}

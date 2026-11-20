@@ -624,5 +624,80 @@ loadMainAdminDashboard = async function() {
   }
 };
  </script>
+ <!-- PASSWORD RECOVERY -->
+<section id="passwordRecoveryBox" style="padding:15px;margin:15px;border:1px solid #ccc;border-radius:10px;">
+  <h3>Forgot Password?</h3>
+  <p>Enter your email to receive a password reset link.</p>
+
+  <input id="recoveryEmail" type="email"
+    placeholder="Enter your email"
+    style="width:100%;padding:12px;margin-bottom:10px;">
+
+  <button onclick="sendPasswordReset()">
+    Send Reset Link
+  </button>
+
+  <div id="newPasswordArea" style="display:none;margin-top:15px;">
+    <h3>Create New Password</h3>
+    <input id="newPassword" type="password"
+      placeholder="Enter new password"
+      style="width:100%;padding:12px;">
+
+    <button onclick="saveNewPassword()">
+      Update Password
+    </button>
+  </div>
+
+  <p id="recoveryMessage"></p>
+</section>
+
+<script>
+async function sendPasswordReset() {
+  const email = document.getElementById('recoveryEmail').value.trim();
+  const message = document.getElementById('recoveryMessage');
+
+  if (!email) {
+    message.textContent = 'Please enter your email.';
+    return;
+  }
+
+  message.textContent = 'Sending reset link...';
+
+  const { error } = await db.auth.resetPasswordForEmail(email, {
+    redirectTo: 'https://bangladesh-store-ksa.vercel.app'
+  });
+
+  message.textContent = error
+    ? error.message
+    : 'Reset link sent. Check your email.';
+}
+
+async function saveNewPassword() {
+  const password = document.getElementById('newPassword').value;
+  const message = document.getElementById('recoveryMessage');
+
+  if (password.length < 8) {
+    message.textContent = 'Password must be at least 8 characters.';
+    return;
+  }
+
+  const { error } = await db.auth.updateUser({
+    password: password
+  });
+
+  message.textContent = error
+    ? error.message
+    : 'Password updated successfully. You can now login.';
+}
+
+db.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    document.getElementById('newPasswordArea').style.display = 'block';
+    document.getElementById('recoveryMessage').textContent =
+      'Enter your new password below.';
+  }
+});
+</script>
+ 
 </body>
 </html>

@@ -18,7 +18,6 @@
  <div class="topinner"><div class="brand">🇧🇩 Bangladesh Store KSA<small>Grocery Store Management</small></div>
  <div class="top-actions"><span id="topUser" class="tiny"></span><button id="topLogout" class="hidden" onclick="logout()">Logout</button></div></div>
 </header>
-
 <div id="authPage" class="loginwrap">
  <div class="loginbrand"><h1>Welcome</h1><p>Sign in or create your customer account</p></div>
  <div class="card">
@@ -39,10 +38,9 @@
   </div>
   <div id="authMessage" class="notice hidden"></div>
   <div id="recoveryBox" class="hidden"><label>Account Email</label><input id="recoveryEmail" type="email"><button class="full" onclick="sendReset()">Send Reset Link</button></div>
-  <div id="newPassBox" class="hidden"><label>New Password</label><input id="newPass" type="password"><label>Confirm Password</label><input id="newPass2" type="password"><button class="full" onclick="updatePassword()">Update Password</button></div>
+  <div id="newPassBox" class="hidden"><label>New Password</label><input id="newPass" type="password" autocomplete="new-password"><label>Confirm Password</label><input id="newPass2" type="password" autocomplete="new-password"><button class="full" onclick="updatePassword()">Update Password</button></div>
  </div>
 </div>
-
 <div id="appPage" class="layout hidden">
  <aside class="sidebar" id="sidebar">
   <div class="navhead">OVERVIEW</div>
@@ -69,7 +67,6 @@
     <div class="card"><h3>Store Quick Actions</h3><div class="actions"><button onclick="go('products')">Manage Products</button><button class="secondary" onclick="go('orders')">View Orders</button><button class="secondary" onclick="go('staff')">Manage Staff</button></div></div>
    </div>
   </section>
-
   <section id="page-products" class="page hidden">
    <div class="pagehead"><div><h1>Product Management</h1><p>Add products, update prices and control stock</p></div><button onclick="newProduct()">＋ Add Product</button></div>
    <div id="productFormCard" class="card hidden"><h3 id="productFormTitle">Add Product</h3>
@@ -83,19 +80,16 @@
    </div>
    <div class="card"><div class="tablewrap"><table><thead><tr><th>Product</th><th>Category / Unit</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody id="productRows"><tr><td colspan="6">Loading...</td></tr></tbody></table></div></div>
   </section>
-
   <section id="page-orders" class="page hidden">
    <div class="pagehead"><div><h1>Order Management</h1><p>Review customer orders and update delivery status</p></div><button class="secondary" onclick="loadOrders()">↻ Refresh</button></div>
    <div class="card"><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Order</th><th>Total</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody id="orderRows"></tbody></table></div></div>
    <div id="orderDetail" class="card hidden"></div>
   </section>
-
   <section id="page-customers" class="page hidden">
    <div class="pagehead"><div><h1>Customer Management</h1><p>Customer names and contact details — no user IDs displayed</p></div><button class="secondary" onclick="loadCustomers()">↻ Refresh</button></div>
    <div class="card"><div class="tablewrap"><table><thead><tr><th>Customer Name</th><th>Phone</th><th>Address</th><th>Action</th></tr></thead><tbody id="customerRows"></tbody></table></div></div>
    <div id="customerDetail" class="card hidden"></div>
   </section>
-  
   <section id="page-staff" class="page hidden">
    <div class="pagehead"><div><h1>Staff Admin Management</h1><p>Create staff accounts and manage their permissions</p></div><button class="secondary" onclick="loadStaff()">↻ Refresh</button></div>
    <div id="staffCreateCard" class="card hidden"><h3>＋ Create Staff Admin</h3>
@@ -106,31 +100,28 @@
    <div class="card"><h3>Staff Admin List</h3><p class="sectionhint">Select a staff member's name to open their full profile and permission settings.</p><div id="staffRows">Loading...</div></div>
    <div id="staffDetail" class="card hidden"></div>
   </section>
-
   <section id="page-reviews" class="page hidden">
    <div class="pagehead"><div><h1>Customer Reviews</h1><p>Read customer feedback</p></div><button class="secondary" onclick="loadReviews()">↻ Refresh</button></div>
    <div class="card" id="reviewList">Loading...</div>
   </section>
-
   <section id="page-account" class="page hidden">
    <div class="pagehead"><div><h1>My Account</h1><p>Your account information</p></div></div>
    <div class="card" id="accountDetails"></div>
   </section>
  </main>
 </div>
-
 <div id="customerStore" class="wrap hidden">
  <div class="pagehead"><div><h1>Our Products</h1><p>Bangladeshi groceries in Saudi Arabia</p></div></div>
  <div class="card"><div id="storeProducts">Loading products...</div></div>
  <div class="card"><h3>🛒 My Shopping Cart</h3><div id="cartRows">Your cart is empty.</div><h3 id="cartTotal">Total: 0.00 SAR</h3><label>Order Note (Optional)</label><textarea id="customerNote"></textarea><button onclick="placeOrder()" id="placeOrderBtn">Place Order</button><div id="cartMsg"></div></div>
  <div class="card"><h3>My Recent Orders</h3><div id="myOrders">Loading...</div></div>
 </div>
-
 <script>
 const SUPABASE_URL='https://dbinmtkpdzumiowpfldq.supabase.co';
 const SUPABASE_KEY='sb_publishable_tu4B_lQGSbPpNKjhkxASlg_n6ZEP1zI';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser=null, profile=null, adminType=null, staffPermissions={}, products=[], cart=[], orders=[], staffList=[], customers=[];
+let passwordRecoveryMode=false;
 const PERMS={manage_products:'Manage Products',manage_orders:'Manage Orders',manage_customers:'Manage Customers',manage_reviews:'Manage Reviews',manage_notifications:'Manage Notifications'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -138,17 +129,17 @@ const money=n=>Number(n||0).toFixed(2)+' SAR';
 function note(id,text,bad=false){const e=$(id);if(e){e.className='notice'+(bad?' error':'');e.textContent=text;e.classList.remove('hidden')}}
 function initials(name){return (name||'U').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
 function can(permission){return adminType==='main_admin'||(adminType==='staff_admin'&&staffPermissions[permission]===true)}
-function authMode(mode){$('loginForm').classList.toggle('hidden',mode!=='login');$('registerForm').classList.toggle('hidden',mode!=='register');$('loginTab').className=mode==='login'?'':'secondary';$('registerTab').className=mode==='register'?'':'secondary';$('recoveryBox').classList.add('hidden')}
+function authMode(mode){if(passwordRecoveryMode)return;$('loginForm').classList.toggle('hidden',mode!=='login');$('registerForm').classList.toggle('hidden',mode!=='register');$('loginTab').className=mode==='login'?'':'secondary';$('registerTab').className=mode==='register'?'':'secondary';$('recoveryBox').classList.add('hidden')}
 function showAuthMessage(text,bad=false){note('authMessage',text,bad)}
 async function login(){const email=$('loginEmail').value.trim(),password=$('loginPassword').value;if(!email||!password)return showAuthMessage('Enter email and password.',true);showAuthMessage('Logging in...');const {error}=await db.auth.signInWithPassword({email,password});if(error)showAuthMessage(error.message,true)}
 async function register(){const full_name=$('regName').value.trim(),phone=$('regPhone').value.trim(),address=$('regAddress').value.trim(),email=$('regEmail').value.trim(),password=$('regPassword').value;if(!full_name||!phone||!address||!email||password.length<6)return showAuthMessage('Please complete all fields. Password must be at least 6 characters.',true);showAuthMessage('Creating account...');const {error}=await db.auth.signUp({email,password,options:{data:{full_name,phone,address}}});if(error)showAuthMessage(error.message,true);else showAuthMessage('Registration submitted. Check your email if confirmation is enabled.')}
-async function forgotPassword(){$('recoveryBox').classList.remove('hidden');$('recoveryEmail').value=$('loginEmail').value}
+async function forgotPassword(){if(passwordRecoveryMode)return;$('recoveryBox').classList.remove('hidden');$('recoveryEmail').value=$('loginEmail').value}
 async function sendReset(){const email=$('recoveryEmail').value.trim();if(!email)return note('authMessage','Enter your email.',true);const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'});showAuthMessage(error?error.message:'Password reset link sent. Check your email.',!!error)}
-async function updatePassword(){const p=$('newPass').value;if(p.length<8||p!==$('newPass2').value)return note('authMessage','Passwords must match and be at least 8 characters.',true);const {error}=await db.auth.updateUser({password:p});if(error)return note('authMessage',error.message,true);alert('Password updated. Please log in again.');await logout()}
-async function logout(){await db.auth.signOut();cart=[]}
+async function updatePassword(){const p=$('newPass').value;if(p.length<8||p!==$('newPass2').value)return note('authMessage','Passwords must match and be at least 8 characters.',true);const btn=$('newPassBox').querySelector('button');if(btn)btn.disabled=true;const {error}=await db.auth.updateUser({password:p});if(btn)btn.disabled=false;if(error)return note('authMessage',error.message,true);passwordRecoveryMode=false;alert('Password updated successfully. Please log in again.');await logout()}
+async function logout(){passwordRecoveryMode=false;await db.auth.signOut();cart=[]}
 async function loadProfile(){const {data,error}=await db.from('profiles').select('id,full_name,phone,address,role').eq('id',currentUser.id).maybeSingle();if(error)throw error;profile=data||{full_name:currentUser.user_metadata?.full_name||'Account User',phone:currentUser.user_metadata?.phone||'',address:currentUser.user_metadata?.address||'',role:'customer'};const {data:a,error:ae}=await db.from('store_admins').select('admin_type,is_active,permissions').eq('user_id',currentUser.id).maybeSingle();if(ae)console.warn(ae.message);adminType=a?.is_active?a.admin_type:null;staffPermissions=a?.permissions||{}}
 function profileCard(){const name=profile?.full_name||'Name not available';const email=currentUser?.email||'Email unavailable';const role=adminType==='main_admin'?'Main Admin':adminType==='staff_admin'?'Staff Admin':'Customer';return `<div class="avatar">${esc(initials(name))}</div><div style="min-width:0;flex:1"><h2>${esc(name)}</h2><p>${esc(email)}</p><p>${esc(profile?.phone||'Phone not added')} · ${esc(role)}</p><span class="pill">${adminType?'Admin Account Active':'Customer Account'}</span></div>`}
- async function enterApp(){ $('authPage').classList.add('hidden');$('topLogout').classList.remove('hidden');$('topUser').textContent=currentUser.email||'';await loadProfile();if(adminType){$('appPage').classList.remove('hidden');$('customerStore').classList.add('hidden');$('roleBadge').textContent=adminType==='main_admin'?'MAIN ADMIN':'STAFF ADMIN';buildNavigation();$('adminHero').innerHTML=profileCard();$('accountDetails').innerHTML=`<div class="profilehero">${profileCard()}</div>${profileFields(profile)}`;await refreshDashboard();go('dashboard')}else{$('appPage').classList.add('hidden');$('customerStore').classList.remove('hidden');await loadProducts();renderStoreProducts();renderCart();await loadMyOrders()}}
+async function enterApp(){if(passwordRecoveryMode)return;$('authPage').classList.add('hidden');$('topLogout').classList.remove('hidden');$('topUser').textContent=currentUser.email||'';await loadProfile();if(passwordRecoveryMode)return;if(adminType){$('appPage').classList.remove('hidden');$('customerStore').classList.add('hidden');$('roleBadge').textContent=adminType==='main_admin'?'MAIN ADMIN':'STAFF ADMIN';buildNavigation();$('adminHero').innerHTML=profileCard();$('accountDetails').innerHTML=`<div class="profilehero">${profileCard()}</div>${profileFields(profile)}`;await refreshDashboard();go('dashboard')}else{$('appPage').classList.add('hidden');$('customerStore').classList.remove('hidden');await loadProducts();renderStoreProducts();renderCart();await loadMyOrders()}}
 function profileFields(p){return `<div class="fieldgrid"><div class="field"><small>Full Name</small><strong>${esc(p.full_name||'Not available')}</strong></div><div class="field"><small>Email</small><strong>${esc(currentUser.email||'Not available')}</strong></div><div class="field"><small>Phone</small><strong>${esc(p.phone||'Not available')}</strong></div><div class="field"><small>Account Role</small><strong>${esc(p.role||'customer')}</strong></div><div class="field" style="grid-column:1/-1"><small>Address</small><strong>${esc(p.address||'Not available')}</strong></div></div>`}
 function buildNavigation(){const hideStaff=adminType!=='main_admin';$('sidebar').querySelector('[data-page="staff"]').classList.toggle('hidden',hideStaff);$('sidebar').querySelector('[data-page="customers"]').classList.toggle('hidden',!can('manage_customers'));$('sidebar').querySelector('[data-page="products"]').classList.toggle('hidden',!can('manage_products'));$('sidebar').querySelector('[data-page="orders"]').classList.toggle('hidden',!can('manage_orders'));$('sidebar').querySelector('[data-page="reviews"]').classList.toggle('hidden',!can('manage_reviews'))}
 function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$('page-'+page)?.classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='products')loadProducts().then(renderProductRows);if(page==='orders')loadOrders();if(page==='customers')loadCustomers();if(page==='staff')loadStaff();if(page==='reviews')loadReviews()}
@@ -205,9 +196,40 @@ async function submitCustomerReview(orderId){
  note(msgId,'Thank you! Your review was submitted successfully.');
  await loadMyOrders();
 }
-async function handleSession(session){currentUser=session?.user||null;if(!currentUser){profile=null;adminType=null;$('authPage').classList.remove('hidden');$('appPage').classList.add('hidden');$('customerStore').classList.add('hidden');$('topLogout').classList.add('hidden');$('topUser').textContent='';return}try{await enterApp()}catch(e){console.error(e);showAuthMessage('Could not load account: '+e.message,true)}}
-db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){$('authPage').classList.remove('hidden');$('recoveryBox').classList.add('hidden');$('newPassBox').classList.remove('hidden')}setTimeout(()=>handleSession(session),0)});
-(async()=>{const {data}=await db.auth.getSession();if(data.session)await handleSession(data.session);else handleSession(null)})();
+function showPasswordRecovery(session){
+ passwordRecoveryMode=true;
+ currentUser=session?.user||currentUser;
+ $('authPage').classList.remove('hidden');
+ $('appPage').classList.add('hidden');
+ $('customerStore').classList.add('hidden');
+ $('topLogout').classList.add('hidden');
+ $('topUser').textContent='';
+ $('loginForm').classList.add('hidden');
+ $('registerForm').classList.add('hidden');
+ $('loginTab').classList.add('hidden');
+ $('registerTab').classList.add('hidden');
+ $('recoveryBox').classList.add('hidden');
+ $('newPassBox').classList.remove('hidden');
+ $('authMessage').classList.add('hidden');
+}
+async function handleSession(session){
+ if(passwordRecoveryMode)return;
+ currentUser=session?.user||null;
+ if(!currentUser){profile=null;adminType=null;$('authPage').classList.remove('hidden');$('appPage').classList.add('hidden');$('customerStore').classList.add('hidden');$('topLogout').classList.add('hidden');$('topUser').textContent='';$('loginForm').classList.remove('hidden');$('registerForm').classList.add('hidden');$('loginTab').classList.remove('hidden');$('registerTab').classList.remove('hidden');return}
+ try{await enterApp()}catch(e){console.error(e);showAuthMessage('Could not load account: '+e.message,true)}
+}
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==='PASSWORD_RECOVERY'){showPasswordRecovery(session);return}
+ if(passwordRecoveryMode)return;
+ if(event==='SIGNED_OUT'){currentUser=null;profile=null;adminType=null}
+ setTimeout(()=>handleSession(session),0);
+});
+(async()=>{
+ const {data,error}=await db.auth.getSession();
+ if(error){console.error('Session check failed:',error.message);return}
+ if(passwordRecoveryMode)return;
+ if(data.session)await handleSession(data.session);else await handleSession(null);
+})();
 </script>
 </body>
 </html>
